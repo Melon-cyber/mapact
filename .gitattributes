@@ -1,0 +1,5 @@
+# Единые окончания строк для всех агентов и ОС: prettier проверяет LF.
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.ico binary

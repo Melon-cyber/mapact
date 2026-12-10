@@ -1,0 +1,12 @@
+# Не отправлять в Vercel: секреты, сборки, локальные артефакты (CLI читает этот файл перед загрузкой).
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+node_modules/
+.next/
+out/
+coverage/
+*.tsbuildinfo
+.vercel/
