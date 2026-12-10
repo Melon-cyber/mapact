@@ -19,7 +19,7 @@ type Props = Readonly<{
   onAdd: (task: TaskInput) => void;
 }>;
 
-const field = "w-full rounded-lg border border-rule bg-sheet px-2 py-1.5 text-sm";
+const field = "w-full min-w-0 rounded-lg border border-rule bg-sheet px-2 py-1.5 text-sm";
 
 export function TaskEditor({
   tasks,
@@ -32,14 +32,14 @@ export function TaskEditor({
 }: Props) {
   const deadlineLabel = (d: number): string => (d >= horizonDays ? "Morning after" : dayName(d));
   return (
-    <div>
+    <div className="@container">
       <ul className="divide-y divide-rule">
         {tasks.map((t) => (
           <li
             key={t.id}
-            className="grid grid-cols-2 gap-2 py-3 md:grid-cols-[minmax(10rem,1fr)_4.5rem_7rem_4.5rem_8rem_auto] md:items-center"
+            className="grid grid-cols-2 gap-2 py-3 @xl:grid-cols-[4.5rem_7rem_4.5rem_minmax(8.5rem,1fr)_auto] @xl:items-center"
           >
-            <label className="col-span-2 md:col-span-1">
+            <label className="col-span-2 min-w-0 @xl:col-span-5">
               <span className="sr-only">Task</span>
               <input
                 className={`${field} font-medium`}
@@ -53,8 +53,8 @@ export function TaskEditor({
                 <span className="mt-1 block text-xs text-strain">Not scheduled yet</span>
               )}
             </label>
-            <label className="text-xs text-muted md:text-sm">
-              <span className="md:sr-only">Hours</span>
+            <label className="min-w-0 text-xs text-muted @xl:text-sm">
+              <span className="@xl:sr-only">Hours</span>
               <input
                 className={field}
                 type="number"
@@ -68,8 +68,8 @@ export function TaskEditor({
                 }}
               />
             </label>
-            <label className="text-xs text-muted md:text-sm">
-              <span className="md:sr-only">Kind</span>
+            <label className="min-w-0 text-xs text-muted @xl:text-sm">
+              <span className="@xl:sr-only">Kind</span>
               <select
                 className={field}
                 value={t.cognitiveType}
@@ -84,8 +84,8 @@ export function TaskEditor({
                 ))}
               </select>
             </label>
-            <label className="text-xs text-muted md:text-sm">
-              <span className="md:sr-only">Priority</span>
+            <label className="min-w-0 text-xs text-muted @xl:text-sm">
+              <span className="@xl:sr-only">Priority</span>
               <select
                 className={field}
                 value={t.priority}
@@ -100,8 +100,8 @@ export function TaskEditor({
                 ))}
               </select>
             </label>
-            <label className="text-xs text-muted md:text-sm">
-              <span className="md:sr-only">Due</span>
+            <label className="min-w-0 text-xs text-muted @xl:text-sm">
+              <span className="@xl:sr-only">Due</span>
               <select
                 className={field}
                 value={t.deadlineDay}
@@ -116,7 +116,7 @@ export function TaskEditor({
                 ))}
               </select>
             </label>
-            <div className="flex items-center justify-between gap-3 md:justify-end">
+            <div className="flex min-w-0 items-center justify-between gap-3 @xl:justify-end">
               <label className="flex items-center gap-1.5 text-sm">
                 <input
                   type="checkbox"

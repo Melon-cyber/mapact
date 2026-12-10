@@ -5,6 +5,7 @@ import { useCallback, useMemo, useState } from "react";
 
 import { applyCuts, exportIcs, rebalance, simulate } from "@/modules/burnout_engine";
 import { PROTECTED_SLEEP_HOURS } from "@/shared/contracts/settings";
+import { MAX_TASKS } from "@/shared/contracts/task";
 import { PRESETS, presetById } from "@/shared/presets";
 import { addDaysIso, localDateIso, weekdayOf } from "@/shared/time";
 
@@ -17,7 +18,7 @@ import { ExportBar } from "./export-bar";
 import { pactMarkdown } from "./export/pact-markdown";
 import { PresetBar } from "./preset-bar";
 import { RetentionBars } from "./retention-bars";
-import { planOf } from "./state";
+import { planOf, unplacedHours } from "./state";
 import { TaskEditor } from "./task-editor";
 import { TriageCard } from "./triage-card";
 import { Panel, subjectColors } from "./ui";
@@ -68,8 +69,11 @@ export function Simulator() {
 
   const cutAndRebalance = () => {
     if (state.lastRebalance === null || state.lastRebalance.feasible) return;
-    const trimmed = applyCuts(plan, state.lastRebalance.recommendedCuts);
-    const result = rebalance(trimmed, state.settings);
+    // Срезы — только из расчёта на текущих настройках, а не из сохранённого результата (MPQA-003).
+    const fresh = rebalance(plan, state.settings);
+    const result = fresh.feasible
+      ? fresh
+      : rebalance(applyCuts(plan, fresh.recommendedCuts), state.settings);
     dispatch({
       type: "rebalanced",
       plan: result.feasible ? result.plan : result.partialPlan,
@@ -130,6 +134,7 @@ export function Simulator() {
             shortHours={
               state.lastRebalance?.feasible === false ? state.lastRebalance.deficitHours : 0
             }
+            unplacedHours={unplacedHours(state.tasks, state.blocks)}
           />
         </Panel>
         <Panel title="What if">
@@ -216,6 +221,7 @@ export function Simulator() {
             <BrainDump
               horizonDays={state.horizonDays}
               startDateIso={state.startDateIso}
+              room={MAX_TASKS - state.tasks.length}
               onTasks={(tasks) => {
                 dispatch({ type: "add-tasks", tasks });
               }}

@@ -9,7 +9,14 @@ import { type Dispatch, useEffect, useReducer, useRef } from "react";
 import { DEFAULT_PRESET_ID, presetById } from "@/shared/presets";
 import { localDateIso } from "@/shared/time";
 
-import { type Action, reducer, type SimState, SimStateSchema, stateFromPreset } from "./state";
+import {
+  type Action,
+  reducer,
+  repairStored,
+  type SimState,
+  SimStateSchema,
+  stateFromPreset,
+} from "./state";
 
 const STORAGE_KEY = "mapact:v1";
 /** Дата до mount: понедельник, чтобы первый кадр выглядел правдоподобно. Сразу после mount — «сегодня». */
@@ -19,7 +26,7 @@ function readStored(): SimState | undefined {
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
     if (raw === null) return undefined;
-    const parsed = SimStateSchema.safeParse(JSON.parse(raw));
+    const parsed = SimStateSchema.safeParse(repairStored(JSON.parse(raw)));
     return parsed.success ? parsed.data : undefined;
   } catch {
     return undefined;

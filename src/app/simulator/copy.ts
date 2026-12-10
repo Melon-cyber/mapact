@@ -22,6 +22,10 @@ export const LEVEL_HINT: Readonly<Record<BurnoutLevel, string>> = {
 export const partialPlanHint = (shortHours: number): string =>
   `Risk of the blocks that fit. ${hours(shortHours)} of your tasks still need cuts.`;
 
+/** SAFE при задачах без блоков: риск низкий потому, что часть работы ещё не стоит в неделе. */
+export const unplacedHint = (unplaced: number): string =>
+  `Risk of the blocks that are placed. ${hours(unplaced)} of your tasks have no study time yet.`;
+
 export const CHRONOTYPE_LABEL: Readonly<Record<Chronotype, string>> = {
   morning: "Morning",
   balanced: "Balanced",

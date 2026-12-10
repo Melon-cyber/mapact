@@ -1,7 +1,7 @@
 /** Burnout Risk 0–100: полукруг с зонами Safe / Strained / Critical и стрелкой-дугой текущего значения. */
 import type { BurnoutReport } from "@/shared/contracts/report";
 
-import { hours, LEVEL_HINT, LEVEL_LABEL, partialPlanHint } from "./copy";
+import { hours, LEVEL_HINT, LEVEL_LABEL, partialPlanHint, unplacedHint } from "./copy";
 import { LEVEL_COLOR } from "./ui";
 
 const R = 80;
@@ -30,11 +30,14 @@ export function BurnoutGauge({
   report,
   elapsedMs,
   shortHours,
+  unplacedHours,
 }: Readonly<{
   report: BurnoutReport;
   elapsedMs: number;
   /** Дефицит полного объёма после «Protect sleep»; > 0 — план частичный. */
   shortHours: number;
+  /** Часы задач без блоков в текущем плане. */
+  unplacedHours: number;
 }>) {
   const score = report.burnoutScore;
   const color = LEVEL_COLOR[report.level];
@@ -87,7 +90,11 @@ export function BurnoutGauge({
         {LEVEL_LABEL[report.level]}
       </p>
       <p className="mt-1 max-w-[30ch] text-sm text-muted">
-        {shortHours > 0 ? partialPlanHint(shortHours) : LEVEL_HINT[report.level]}
+        {shortHours > 0
+          ? partialPlanHint(shortHours)
+          : unplacedHours > 0 && report.level === "SAFE"
+            ? unplacedHint(unplacedHours)
+            : LEVEL_HINT[report.level]}
       </p>
       <dl className="mt-4 grid w-full grid-cols-2 gap-2 text-left text-sm">
         <div className="rounded-lg bg-linen px-3 py-2">

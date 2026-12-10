@@ -36,7 +36,7 @@ export function Panel({
 }: Readonly<{ title: string; aside?: ReactNode; children: ReactNode; className?: string }>) {
   return (
     <section
-      className={`rounded-2xl border border-rule bg-sheet p-4 sm:p-5 ${className}`}
+      className={`min-w-0 rounded-2xl border border-rule bg-sheet p-4 sm:p-5 ${className}`}
       aria-label={title}
     >
       <div className="mb-3 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
