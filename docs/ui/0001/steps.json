@@ -1,0 +1,51 @@
+[
+  {
+    "click": "Finals Week"
+  },
+  {
+    "wait": 500
+  },
+  {
+    "shot": "01-finals-before"
+  },
+  {
+    "click": "Protect sleep"
+  },
+  {
+    "wait": 400
+  },
+  {
+    "shot": "02-finals-after"
+  },
+  {
+    "click": "Hackathon"
+  },
+  {
+    "click": "Protect sleep"
+  },
+  {
+    "wait": 400
+  },
+  {
+    "click": "Write my calm plan"
+  },
+  {
+    "waitText": "Written",
+    "timeout": 15000
+  },
+  {
+    "shot": "03-hackathon-infeasible"
+  },
+  {
+    "click": "IELTS"
+  },
+  {
+    "click": "Protect sleep"
+  },
+  {
+    "wait": 400
+  },
+  {
+    "shot": "04-ielts-after"
+  }
+]

@@ -1,0 +1,85 @@
+/**
+ * IELTS Sprint (7 Days): 4 секции IELTS на фоне школы, 6.5 ч сна. «Before» — всё в выходные
+ * перед экзаменом; решатель разносит по 7 дням и поднимает Retention (спека 2, пресет 2).
+ */
+import type { Preset } from "../contracts/preset";
+import { blocks, busy } from "./build";
+
+export const ieltsSprint7Days: Preset = {
+  id: "ielts-sprint-7-days",
+  title: "IELTS Sprint (7 Days)",
+  summary: "Four IELTS sections on top of a full school week. The test is the morning after day 7.",
+  horizonDays: 7,
+  tasks: [
+    {
+      id: "writing",
+      title: "Writing Task 2 practice essays",
+      subject: "IELTS Writing",
+      requiredHours: 6,
+      cognitiveType: "deep",
+      priority: 5,
+      deadlineDay: 7,
+      isExam: true,
+    },
+    {
+      id: "listening",
+      title: "Listening practice tests",
+      subject: "IELTS Listening",
+      requiredHours: 4,
+      cognitiveType: "review",
+      priority: 4,
+      deadlineDay: 7,
+      isExam: true,
+    },
+    {
+      id: "reading",
+      title: "Reading passages, timed",
+      subject: "IELTS Reading",
+      requiredHours: 4,
+      cognitiveType: "review",
+      priority: 4,
+      deadlineDay: 7,
+      isExam: true,
+    },
+    {
+      id: "speaking",
+      title: "Speaking mock interviews",
+      subject: "IELTS Speaking",
+      requiredHours: 3,
+      cognitiveType: "deep",
+      priority: 3,
+      deadlineDay: 7,
+      isExam: true,
+    },
+    {
+      id: "homework",
+      title: "Chemistry homework set",
+      subject: "Chemistry",
+      requiredHours: 3,
+      cognitiveType: "review",
+      priority: 3,
+      deadlineDay: 3,
+      isExam: false,
+    },
+  ],
+  fixedBusyWindows: busy([0, 1, 2, 3, 4], "08:00", "14:30", "School"),
+  initialConfig: { sleepHours: 6.5, dailyCapHours: 4, chronotype: "balanced" },
+  initialBlocks: [
+    ...blocks("homework", 0, "19:00", "20:30"),
+    ...blocks("homework", 1, "19:00", "20:30"),
+    ...blocks("listening", 2, "21:00", "22:00"),
+    ...blocks("writing", 5, "10:00", "11:30"),
+    ...blocks("writing", 5, "12:00", "13:30"),
+    ...blocks("writing", 5, "14:00", "15:30"),
+    ...blocks("reading", 5, "16:00", "17:30"),
+    ...blocks("reading", 5, "18:00", "19:30"),
+    ...blocks("listening", 5, "20:00", "21:30"),
+    ...blocks("speaking", 5, "22:00", "23:00"),
+    ...blocks("writing", 6, "09:00", "10:30"),
+    ...blocks("reading", 6, "11:00", "12:30"),
+    ...blocks("listening", 6, "13:00", "14:30"),
+    ...blocks("speaking", 6, "17:00", "18:30"),
+    ...blocks("speaking", 6, "21:00", "22:00"),
+    ...blocks("speaking", 6, "22:30", "23:30"),
+  ],
+};

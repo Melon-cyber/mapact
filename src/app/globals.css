@@ -1,0 +1,81 @@
+@import "tailwindcss";
+
+/*
+ * Палитра «лампа у кровати в сумерках»: лавандово-серый лён, чернила, ночь для сна
+ * и один тёплый свет лампы — только для действия «Protect sleep». Нагрузка: спокойно → напряжённо → критично.
+ */
+@theme {
+  --color-linen: #ecebf3;
+  --color-sheet: #f8f7fc;
+  --color-ink: #23213b;
+  --color-muted: #625f7d;
+  --color-rule: #d6d3e4;
+  --color-night: #2e2b55;
+  --color-night-soft: #4a4680;
+  --color-lamp: #f0b93a;
+  --color-lamp-deep: #b9851a;
+  --color-calm: #3f8a7f;
+  --color-strain: #b7791f;
+  --color-crit: #b8435f;
+  --font-sans: var(--font-body), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-display), var(--font-body), ui-sans-serif, sans-serif;
+}
+
+html {
+  color-scheme: light;
+}
+
+body {
+  background: var(--color-linen);
+  color: var(--color-ink);
+  -webkit-tap-highlight-color: transparent;
+  font-variant-numeric: tabular-nums;
+}
+
+button,
+label,
+summary,
+select {
+  touch-action: manipulation;
+}
+
+h1,
+h2,
+h3 {
+  text-wrap: balance;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-night);
+  outline-offset: 2px;
+}
+
+/* Ползунки: дорожка-ночь, ручка-лампа. */
+input[type="range"] {
+  accent-color: var(--color-night);
+  height: 1.75rem;
+}
+
+/* Занятость (школа, экзамен) — штриховка, чтобы отличалась от учёбы без цвета. */
+.busy-hatch {
+  background-image: repeating-linear-gradient(
+    135deg,
+    rgb(35 33 59 / 0.13) 0 4px,
+    transparent 4px 8px
+  );
+}
+
+/* Единственная заметная анимация: ночная полоса плавно растёт, когда двигают сон. */
+.night-band {
+  transition: left 240ms ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
