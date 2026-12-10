@@ -18,6 +18,10 @@ export const LEVEL_HINT: Readonly<Record<BurnoutLevel, string>> = {
   CRITICAL: "This plan borrows from sleep it will not get back.",
 };
 
+/** Подпись риска, когда полный объём не помещается: уровень относится только к размещённым блокам. */
+export const partialPlanHint = (shortHours: number): string =>
+  `Risk of the blocks that fit. ${hours(shortHours)} of your tasks still need cuts.`;
+
 export const CHRONOTYPE_LABEL: Readonly<Record<Chronotype, string>> = {
   morning: "Morning",
   balanced: "Balanced",

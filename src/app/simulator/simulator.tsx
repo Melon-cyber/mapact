@@ -124,7 +124,13 @@ export function Simulator() {
 
       <div className="mt-6 grid gap-4 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1fr)_minmax(0,1.1fr)]">
         <Panel title="This week's burnout risk">
-          <BurnoutGauge report={report} elapsedMs={elapsedMs} />
+          <BurnoutGauge
+            report={report}
+            elapsedMs={elapsedMs}
+            shortHours={
+              state.lastRebalance?.feasible === false ? state.lastRebalance.deficitHours : 0
+            }
+          />
         </Panel>
         <Panel title="What if">
           <WhatIfSliders

@@ -1,7 +1,7 @@
 /** Burnout Risk 0–100: полукруг с зонами Safe / Strained / Critical и стрелкой-дугой текущего значения. */
 import type { BurnoutReport } from "@/shared/contracts/report";
 
-import { hours, LEVEL_HINT, LEVEL_LABEL } from "./copy";
+import { hours, LEVEL_HINT, LEVEL_LABEL, partialPlanHint } from "./copy";
 import { LEVEL_COLOR } from "./ui";
 
 const R = 80;
@@ -29,7 +29,13 @@ const ZONES = [
 export function BurnoutGauge({
   report,
   elapsedMs,
-}: Readonly<{ report: BurnoutReport; elapsedMs: number }>) {
+  shortHours,
+}: Readonly<{
+  report: BurnoutReport;
+  elapsedMs: number;
+  /** Дефицит полного объёма после «Protect sleep»; > 0 — план частичный. */
+  shortHours: number;
+}>) {
   const score = report.burnoutScore;
   const color = LEVEL_COLOR[report.level];
   const peakDebt = Math.max(0, ...report.days.map((d) => d.sleepDebt));
@@ -80,7 +86,9 @@ export function BurnoutGauge({
       <p className="mt-2 font-display text-xl font-semibold" style={{ color }}>
         {LEVEL_LABEL[report.level]}
       </p>
-      <p className="mt-1 max-w-[30ch] text-sm text-muted">{LEVEL_HINT[report.level]}</p>
+      <p className="mt-1 max-w-[30ch] text-sm text-muted">
+        {shortHours > 0 ? partialPlanHint(shortHours) : LEVEL_HINT[report.level]}
+      </p>
       <dl className="mt-4 grid w-full grid-cols-2 gap-2 text-left text-sm">
         <div className="rounded-lg bg-linen px-3 py-2">
           <dt className="text-muted">Peak sleep debt</dt>
