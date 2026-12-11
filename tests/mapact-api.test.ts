@@ -21,12 +21,34 @@ const dump = {
 const preset = presetById("hackathon-school-crunch");
 const plan = fromPreset(preset);
 const settings = { ...preset.initialConfig, sleepHours: 8 };
+const rebalanced = rebalance(plan, settings);
 const triageBody: TriageRequest = {
   settings,
   tasks: plan.tasks,
-  report: simulate(plan, settings),
-  rebalance: rebalance(plan, settings),
+  report: simulate(rebalanced.feasible ? rebalanced.plan : rebalanced.partialPlan, settings),
+  rebalance: rebalanced,
 };
+
+const smokeSteps = [
+  "Your schedule has a deficit of 7.5 hours for the week, primarily driven by Day 1 exceeding the daily cap hours of 4.5.",
+  "To balance your workload, apply the recommended cuts of 2 hours on English reading log, 2 hours on Pitch slides polish, and 3 hours on Demo video and submission write-up.",
+  "Maintain your 8 hours of sleep and ensure all study sessions finish before 22:00 to keep your burnout score at 0.",
+] as const;
+
+function expectHackathonFacts([cause, cuts]: readonly [string, string, string]): void {
+  expect(cause).toContain("Over the whole week your tasks need 30 h, but only 22.5 h fit");
+  expect(cause).toContain("7.5 h too much");
+  expect(cuts).toContain("Cut 7.5 h in total");
+  expect(cuts).toContain("English reading log by 2 h");
+  expect(cuts).toContain("Pitch slides polish by 2 h");
+  expect(cuts).toContain("Demo video and submission write-up by 3 h");
+  expect(cuts).toContain("Hackathon MVP build by 0.5 h");
+  const hours = cuts
+    .split(" by ")
+    .slice(1)
+    .map((entry) => Number(entry.split(" h", 1)[0]));
+  expect(hours.reduce((total, value) => total + value, 0)).toBe(7.5);
+}
 
 beforeEach(() => {
   vi.resetModules();
@@ -79,7 +101,8 @@ describe("AC-6: ai_triage at the HTTP boundary", () => {
     expect(tasks.tasks.at(-1)?.deadlineDay).toBe(1);
     expect(steps.aiMode).toBe("fallback");
     expect(steps.steps).toHaveLength(3);
-    expect(steps.steps.join(" ")).toContain("7.5");
+    expectHackathonFacts(steps.steps);
+    expect(steps.steps.join(" ")).not.toContain("burnout score at 0");
     expect(await (await split()).json()).toEqual(tasks);
     expect(await (await calm()).json()).toEqual(steps);
     expect(fetchMock).not.toHaveBeenCalled();
@@ -115,8 +138,27 @@ describe("AC-6: ai_triage at the HTTP boundary", () => {
     ]);
   });
 
-  it("admits 12 AI-backed requests across routes in one client window and restores the quota", async () => {
+  it.each([
+    { label: "the recorded three-step reply", reply: { steps: smokeSteps } },
+    { label: "its risk promise in the new format", reply: { step: smokeSteps[2] } },
+  ])("preserves solver facts and uses fallback after $label (MPQA-007)", async ({ reply }) => {
+    const { triage } = await routes();
+    const send = () => triage(request("triage", JSON.stringify(triageBody)));
+    const offline = TriageResponseSchema.parse(await (await send()).json());
+    expect(offline.aiMode).toBe("fallback");
+
     vi.stubEnv("GEMINI_API_KEY", "qa-only-synthetic-key");
+    fetchMock.mockResolvedValueOnce(geminiReply(reply));
+    const response = await send();
+    expect(response.status).toBe(200);
+    const result = TriageResponseSchema.parse(await response.json());
+    expect(result).toEqual(offline);
+    expectHackathonFacts(result.steps);
+    expect(result.steps.join(" ")).not.toContain("burnout score at 0");
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("admits 12 AI-backed requests across routes in one client window and restores the quota", async () => {
     const now = vi.spyOn(Date, "now").mockReturnValue(1_000_000);
     const { decompose, triage } = await routes();
     const task = {
@@ -128,22 +170,33 @@ describe("AC-6: ai_triage at the HTTP boundary", () => {
       cognitiveType: "review",
       isExam: true,
     };
-    const steps = ["Review scope.", "Keep bedtime.", "Take a break."];
+    const step = "Take a short break after each study block.";
     const dumpRequest = JSON.stringify(dump);
     const triageRequest = JSON.stringify(triageBody);
+    const offline = TriageResponseSchema.parse(
+      await (await triage(request("triage", triageRequest))).json(),
+    );
+    expect(offline.aiMode).toBe("fallback");
+    expectHackathonFacts(offline.steps);
+    vi.stubEnv("GEMINI_API_KEY", "qa-only-synthetic-key");
+
     for (let pass = 0; pass < 6; pass++) {
       fetchMock.mockResolvedValueOnce(geminiReply({ tasks: [task] }));
       const split = await decompose(request("decompose", dumpRequest));
       expect(DecomposeResponseSchema.parse(await split.json()).aiMode).toBe("gemini");
-      fetchMock.mockResolvedValueOnce(geminiReply({ steps }));
+      fetchMock.mockResolvedValueOnce(geminiReply({ step }));
       const calm = await triage(request("triage", triageRequest));
-      expect(TriageResponseSchema.parse(await calm.json())).toEqual({ aiMode: "gemini", steps });
+      expect(calm.status).toBe(200);
+      expect(TriageResponseSchema.parse(await calm.json())).toEqual({
+        aiMode: "gemini",
+        steps: [offline.steps[0], offline.steps[1], step],
+      });
     }
 
     now.mockReturnValue(1_599_999);
     const limited = await triage(request("triage", triageRequest));
     expect(limited.status).toBe(200);
-    expect(TriageResponseSchema.parse(await limited.json()).aiMode).toBe("fallback");
+    expect(TriageResponseSchema.parse(await limited.json())).toEqual(offline);
     expect(fetchMock).toHaveBeenCalledTimes(12);
 
     fetchMock.mockResolvedValueOnce(geminiReply({ tasks: [task] }));
