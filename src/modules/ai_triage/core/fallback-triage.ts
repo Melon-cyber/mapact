@@ -1,24 +1,38 @@
 /** Детерминированный триаж: 3 спокойных шага только из чисел отчёта решателя. */
 import type { TriageRequest } from "@/shared/contracts/ai";
 
+import { cutsStep, deficitCauseStep } from "./deficit-steps";
+
 const h = (x: number): string => `${String(Math.round(x * 10) / 10)} h`;
 
 export function fallbackTriage(req: TriageRequest): readonly [string, string, string] {
   const { report, settings, rebalance } = req;
   const titles = new Map(req.tasks.map((t) => [t.id, t.title]));
   const worst = [...report.days].sort((a, b) => b.overHours - a.overHours)[0];
-  const weakest = [...report.retention].sort((a, b) => a.retentionPct - b.retentionPct)[0];
-
-  const first =
+  // Задачи, которые срезы убирают целиком, не советуем повторять (MPQA-007).
+  const dropped = new Set(
     rebalance !== undefined && !rebalance.feasible
-      ? `Keep ${h(settings.sleepHours)} of sleep fixed. Even then the week is ${h(rebalance.deficitHours)} short, so the fix is less scope, not less sleep.`
+      ? rebalance.recommendedCuts.filter((c) => c.newHours === 0).map((c) => c.taskId)
+      : [],
+  );
+  const weakest = report.retention
+    .filter((r) => !dropped.has(r.taskId))
+    .toSorted((a, b) => a.retentionPct - b.retentionPct)[0];
+
+  const infeasible = rebalance !== undefined && !rebalance.feasible ? rebalance : undefined;
+  const first =
+    infeasible !== undefined
+      ? deficitCauseStep(
+          infeasible.prefixChecks,
+          infeasible.deficitHours,
+          settings.sleepHours,
+          report.days.length,
+        )
       : `Keep ${h(settings.sleepHours)} of sleep fixed and treat it as part of the plan. Your burnout risk is ${String(report.burnoutScore)} out of 100 (${report.level}).`;
 
-  const cuts =
-    rebalance !== undefined && !rebalance.feasible ? rebalance.recommendedCuts.slice(0, 2) : [];
   const second =
-    cuts.length > 0
-      ? `Trim ${cuts.map((c) => `${c.taskTitle} by ${h(c.cutHours)}`).join(" and ")}. These matter least in the tightest stretch of the week.`
+    infeasible !== undefined
+      ? cutsStep(infeasible.recommendedCuts)
       : worst !== undefined && worst.overHours > 0
         ? `Day ${String(worst.dayIndex + 1)} is ${h(worst.overHours)} over your safe load. Move one block from it to a lighter day before it starts.`
         : report.flaggedCramHours > 0

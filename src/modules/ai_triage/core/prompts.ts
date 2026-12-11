@@ -68,3 +68,24 @@ export function triageFacts(req: TriageRequest): Readonly<Record<string, unknown
 }
 
 export const triagePrompt = (req: TriageRequest): string => JSON.stringify(triageFacts(req));
+
+/**
+ * Невыполнимая неделя: причину и срезы пишет код из результата решателя (deficit-steps.ts),
+ * модель добавляет один шаг-совет без чисел и обещаний про риск (MPQA-007).
+ */
+export const TRIAGE_COACH_SYSTEM = `You are a calm study coach. A deterministic solver has proven the student's week does not fit and has already listed the cuts; the student sees them.
+Write ONE short, kind, practical step for getting through the week after making those cuts, as JSON: {"step":string}.
+Rules:
+- Do not repeat the deficit or the cuts, and do not name any other cause.
+- Use no numbers at all, except the sleep hours and 22:00 from the input.
+- Never mention burnout risk, scores, readiness or percentages, and never promise an outcome.
+- Sleep is protected: never suggest sleeping less or studying after 22:00.
+- One or two plain sentences, at most 240 characters, no lists, no emojis, no medical advice.`;
+
+export function coachPrompt(req: TriageRequest): string {
+  return JSON.stringify({
+    sleepHours: req.settings.sleepHours,
+    studyEndsBy: "22:00",
+    tasksAfterCuts: req.tasks.map((t) => t.title),
+  });
+}

@@ -33,6 +33,11 @@ function triageRequest(): TriageRequest {
   };
 }
 
+/** Тот же отчёт без результата решателя: путь трёх шагов модели. */
+function withoutRebalance(req: TriageRequest): TriageRequest {
+  return { settings: req.settings, tasks: req.tasks, report: req.report };
+}
+
 const dump = {
   text: "IELTS Writing Task 2 + 2 mock tests + physics quiz by Friday",
   horizonDays: 7,
@@ -81,7 +86,7 @@ describe("triage", () => {
   });
 
   it("accepts model steps that only cite known numbers", async () => {
-    const req = triageRequest();
+    const req = withoutRebalance(triageRequest());
     const score = String(req.report.burnoutScore);
     const text = JSON.stringify({
       steps: [
@@ -94,9 +99,64 @@ describe("triage", () => {
   });
 
   it("rejects a step with an invented number", async () => {
+    const req = withoutRebalance(triageRequest());
     const text = JSON.stringify({
       steps: ["Study 13.7 hours on Day 2.", "Keep sleep fixed.", "Take a short walk after lunch."],
     });
-    expect((await triage(triageRequest(), llmReturning(text))).aiMode).toBe("fallback");
+    expect((await triage(req, llmReturning(text))).aiMode).toBe("fallback");
+  });
+});
+
+describe("triage of an infeasible week (MPQA-007)", () => {
+  /** Ответ Gemini из живого смоука: не то узкое место, срезы на 7 из 7.5 ч, обещание риска 0. */
+  const smokeReply = JSON.stringify({
+    steps: [
+      "Your current schedule is not feasible due to a total deficit of 7.5 hours across the week.",
+      "To bring your workload within the 4.5 daily cap, reduce English reading log by 2 hours, Pitch slides polish by 2 hours, Demo video and submission write-up by 3 hours.",
+      "Focus on protecting your 8 hours of sleep each night and finishing all study sessions well before 22:00 to keep your burnout score at 0.",
+    ],
+  });
+
+  it("states the bottleneck and every cut from the solver, whatever the model says", async () => {
+    const req = triageRequest();
+    if (req.rebalance === undefined || req.rebalance.feasible) throw new Error("expected deficit");
+    const res = await triage(req, llmReturning(smokeReply));
+    expect(res.aiMode).toBe("fallback");
+    const [cause, cuts] = res.steps;
+    expect(cause).toContain("Over the whole week your tasks need 30 h, but only 22.5 h fit");
+    expect(cause).toContain("7.5 h");
+    for (const c of req.rebalance.recommendedCuts)
+      expect(cuts).toContain(`${c.taskTitle} by ${String(c.cutHours)} h`);
+    expect(cuts).toContain("Cut 7.5 h in total");
+    expect(res.steps.join(" ")).not.toMatch(/score|risk is 0/i);
+    // Шаг 3 не советует повторять задачу, которую срезы убирают целиком.
+    for (const c of req.rebalance.recommendedCuts.filter((x) => x.newHours === 0))
+      expect(res.steps[2]).not.toContain(c.taskTitle);
+  });
+
+  it("keeps a number-free coach step from the model as step 3", async () => {
+    const step =
+      "Start each day with the task you dread most, take a short break after every block, and keep 8 h of sleep and the 22:00 stop.";
+    const res = await triage(triageRequest(), llmReturning(JSON.stringify({ step })));
+    expect(res.aiMode).toBe("gemini");
+    expect(res.steps[2]).toBe(step);
+    expect(res.steps[1]).toContain("Cut 7.5 h in total");
+  });
+
+  it("rejects a coach step that promises an outcome or cites other numbers", async () => {
+    for (const step of [
+      "Keep 8 h of sleep and stop by 22:00 to keep your burnout score at 0.",
+      "Spend 3 hours on the demo first, then rest.",
+    ]) {
+      const res = await triage(triageRequest(), llmReturning(JSON.stringify({ step })));
+      expect(res.aiMode).toBe("fallback");
+      expect(res.steps[2]).not.toBe(step);
+    }
+  });
+
+  it("is the same offline, so the card reads the same without a key", async () => {
+    const offline = await triage(triageRequest(), undefined);
+    const online = await triage(triageRequest(), llmReturning(smokeReply));
+    expect(offline.steps.slice(0, 2)).toEqual(online.steps.slice(0, 2));
   });
 });

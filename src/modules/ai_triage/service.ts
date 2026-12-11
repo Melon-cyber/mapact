@@ -11,11 +11,13 @@ import type {
 
 import { fallbackDecompose } from "./core/fallback-decompose";
 import { fallbackTriage } from "./core/fallback-triage";
-import { onlyKnownNumbers } from "./core/number-guard";
-import { parseDecompose, parseTriage } from "./core/parse";
+import { coachStepIsSafe, onlyKnownNumbers } from "./core/number-guard";
+import { parseCoachStep, parseDecompose, parseTriage } from "./core/parse";
 import {
+  coachPrompt,
   DECOMPOSE_SYSTEM,
   decomposePrompt,
+  TRIAGE_COACH_SYSTEM,
   TRIAGE_SYSTEM,
   triageFacts,
   triagePrompt,
@@ -52,6 +54,23 @@ export async function triage(
   llm: LlmClient | undefined,
   report: Report = () => undefined,
 ): Promise<TriageResponse> {
+  const offline = fallbackTriage(req);
+  // Невыполнимая неделя: причина и все срезы — из решателя, модель пишет только третий шаг (MPQA-007).
+  if (req.rebalance !== undefined && !req.rebalance.feasible) {
+    const [cause, cuts, offlineCoach] = offline;
+    if (llm === undefined) return { aiMode: "fallback", steps: offline };
+    const text = await llm({
+      system: TRIAGE_COACH_SYSTEM,
+      prompt: coachPrompt(req),
+      temperature: 0.3,
+    });
+    const coach = text === undefined ? undefined : parseCoachStep(text);
+    if (coach !== undefined && coachStepIsSafe(coach, req.settings.sleepHours))
+      return { aiMode: "gemini", steps: [cause, cuts, coach] };
+    if (text !== undefined)
+      report("[ai_triage] triage: coach step with numbers or outcome claims, using fallback");
+    return { aiMode: "fallback", steps: [cause, cuts, offlineCoach] };
+  }
   if (llm !== undefined) {
     const text = await llm({ system: TRIAGE_SYSTEM, prompt: triagePrompt(req), temperature: 0.3 });
     const steps = text === undefined ? undefined : parseTriage(text);
@@ -60,5 +79,5 @@ export async function triage(
     if (text !== undefined)
       report("[ai_triage] triage: invented numbers or bad shape, using fallback");
   }
-  return { aiMode: "fallback", steps: fallbackTriage(req) };
+  return { aiMode: "fallback", steps: offline };
 }

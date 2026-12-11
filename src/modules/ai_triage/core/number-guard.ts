@@ -28,3 +28,12 @@ export function onlyKnownNumbers(texts: readonly string[], facts: unknown): bool
   const known = new Set([...numbersIn(facts), ...ALWAYS_ALLOWED]);
   return texts.every((t) => numbersInText(t).every((n) => known.has(n)));
 }
+
+/** Слова-обещания про исход: в совете для невыполнимой недели их быть не должно (MPQA-007). */
+const OUTCOME_CLAIM = /\b(risk|score|readiness|ready|guarantee[sd]?|percent)\b|%/i;
+
+/** Совет без чисел, кроме часов сна и 22:00, и без обещаний про риск или готовность. */
+export function coachStepIsSafe(step: string, sleepHours: number): boolean {
+  const allowed = new Set([norm(sleepHours), 22, 0]);
+  return !OUTCOME_CLAIM.test(step) && numbersInText(step).every((n) => allowed.has(n));
+}

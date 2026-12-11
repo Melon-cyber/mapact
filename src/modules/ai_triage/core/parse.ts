@@ -67,3 +67,11 @@ export function parseTriage(text: string): readonly [string, string, string] | u
   const [a = "", b = "", c = ""] = steps;
   return [a, b, c];
 }
+
+/** Один шаг-совет модели для невыполнимой недели: {"step": string}. */
+export function parseCoachStep(text: string): string | undefined {
+  const parsed = z.object({ step: z.string() }).safeParse(parseJson(text));
+  if (!parsed.success) return undefined;
+  const step = parsed.data.step.trim();
+  return step.length < 8 || step.length > TRIAGE_STEP_MAX_CHARS ? undefined : step;
+}

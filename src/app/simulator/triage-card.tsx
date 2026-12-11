@@ -121,9 +121,11 @@ export function TriageCard({
             ))}
           </ol>
           <p className="mt-2 text-xs text-muted">
-            {triage.aiMode === "gemini"
-              ? "Written by Gemini from the solver's numbers."
-              : "Written offline from the solver's numbers."}
+            {triage.aiMode === "fallback"
+              ? "Written offline from the solver's numbers."
+              : result?.feasible === false
+                ? "Steps 1 and 2 come straight from the solver. Gemini wrote step 3."
+                : "Written by Gemini from the solver's numbers."}
           </p>
         </div>
       )}
