@@ -167,6 +167,32 @@ describe("AC-6: ai_triage at the HTTP boundary", () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
+  it("sends only safe remaining Hackathon titles and keeps solver steps in both modes", async () => {
+    const { triage } = await routes();
+    const send = () => triage(request("triage", JSON.stringify(triageBody)));
+    const offline = TriageResponseSchema.parse(await (await send()).json());
+    expectHackathonFacts(offline.steps);
+    expect(triageBody.tasks.map((task) => task.title)).toContain("Algebra II test");
+
+    vi.stubEnv("GEMINI_API_KEY", "qa-only-synthetic-key");
+    const step = "Focus on the task in front of you.";
+    fetchMock.mockResolvedValueOnce(geminiReply({ step }));
+    const accepted = TriageResponseSchema.parse(await (await send()).json());
+    expect(accepted).toEqual({ aiMode: "gemini", steps: [...offline.steps.slice(0, 2), step] });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    const body = fetchMock.mock.calls[0]?.[1]?.body;
+    if (typeof body !== "string") throw new Error("Expected a JSON body for Gemini");
+    expect(body).not.toContain("Algebra II test");
+    const payload = JSON.parse(body) as { contents: [{ parts: [{ text: string }] }] };
+    expect(JSON.parse(payload.contents[0].parts[0].text)).toMatchObject({
+      tasksAfterCuts: ["Chemistry unit test", "Hackathon MVP build"],
+    });
+
+    fetchMock.mockResolvedValueOnce(geminiReply({ step: "Start with Algebra II test." }));
+    expect(TriageResponseSchema.parse(await (await send()).json())).toEqual(offline);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
   it("uses fallback when Gemini spells out sixty (MPQA-008)", async () => {
     const { triage } = await routes();
     vi.stubEnv("GEMINI_API_KEY", "qa-only-synthetic-key");
