@@ -15,3 +15,9 @@
 **Факт.** Во всех трёх живых прогонах шаг содержал `22:00`. В двух прогонах часы сна указаны как `eight hours`, в третьем — как `8 hours`. Обещаний по риску или готовности в этих ответах не было.
 
 ADR 0010 разрешает время окончания учёбы и часы сна. Промпт явно допускает их, а серверная проверка пропускает числа из этого списка. [ADR 0010](../../adr/0010-triage-facts-from-solver.md) · [Промпт](../../../src/modules/ai_triage/core/prompts.ts#L76) · [Проверка ответа](../../../src/modules/ai_triage/core/number-guard.ts#L36)
+
+## Локальный ретест на `93b3c75`
+
+Исправление по ADR 0011 отклоняет `22:00`, `8 hours` и `eight hours` по отдельности. Совет без чисел сохраняется. Шаги 1–2 совпадают дословно во всех этих случаях.
+
+В том же сценарии локальный мок Gemini вернул `{"step":"Take a sixty minute break before your evening stop."}`. **Ожидание** — режим `fallback` и офлайн-совет. **Факт** — HTTP 200, `aiMode: "gemini"` и этот текст в шаге 3 под подписью Gemini. `NUMBER_WORD` содержит `fifty` и `hundred`, но пропускает `sixty`, `seventy`, `eighty` и `ninety`. В API-тесте воспроизведён `sixty` и помечен `it.fails` до исправления. [ADR 0011](../../adr/0011-coach-step-without-numbers.md) · [Проверка](../../../src/modules/ai_triage/core/number-guard.ts#L35) · [API-тест](../../../tests/mapact-api.test.ts)

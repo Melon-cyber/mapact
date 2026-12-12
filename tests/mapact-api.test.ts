@@ -139,9 +139,18 @@ describe("AC-6: ai_triage at the HTTP boundary", () => {
   });
 
   it.each([
-    { label: "the recorded three-step reply", reply: { steps: smokeSteps } },
-    { label: "its risk promise in the new format", reply: { step: smokeSteps[2] } },
-  ])("preserves solver facts and uses fallback after $label (MPQA-007)", async ({ reply }) => {
+    { label: "the recorded three-step reply (MPQA-007)", reply: { steps: smokeSteps } },
+    { label: "its risk promise in the new format (MPQA-007)", reply: { step: smokeSteps[2] } },
+    { label: "a clock time (MPQA-008)", reply: { step: "Wrap up by 22:00." } },
+    {
+      label: "hours written in digits (MPQA-008)",
+      reply: { step: "Protect your 8 hours of sleep." },
+    },
+    {
+      label: "hours written in words (MPQA-008)",
+      reply: { step: "Protect your eight hours of sleep." },
+    },
+  ])("preserves solver facts and uses fallback after $label", async ({ reply }) => {
     const { triage } = await routes();
     const send = () => triage(request("triage", JSON.stringify(triageBody)));
     const offline = TriageResponseSchema.parse(await (await send()).json());
@@ -156,6 +165,19 @@ describe("AC-6: ai_triage at the HTTP boundary", () => {
     expectHackathonFacts(result.steps);
     expect(result.steps.join(" ")).not.toContain("burnout score at 0");
     expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  // MPQA-008 remains open for spelled-out tens. Remove .fails when the filter rejects them.
+  it.fails("uses fallback when Gemini spells out sixty (MPQA-008)", async () => {
+    const { triage } = await routes();
+    vi.stubEnv("GEMINI_API_KEY", "qa-only-synthetic-key");
+    const step = "Take a sixty minute break before your evening stop.";
+    fetchMock.mockResolvedValueOnce(geminiReply({ step }));
+
+    const response = await triage(request("triage", JSON.stringify(triageBody)));
+    expect(response.status).toBe(200);
+    const result = TriageResponseSchema.parse(await response.json());
+    expect(result.aiMode).toBe("fallback");
   });
 
   it("admits 12 AI-backed requests across routes in one client window and restores the quota", async () => {
