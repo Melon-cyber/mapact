@@ -77,15 +77,23 @@ export const TRIAGE_COACH_SYSTEM = `You are a calm study coach. A deterministic 
 Write ONE short, kind, practical step for getting through the week after making those cuts, as JSON: {"step":string}.
 Rules:
 - Do not repeat the deficit or the cuts, and do not name any other cause.
-- Use no numbers at all, except the sleep hours and 22:00 from the input.
+- Use no numbers at all: no digits, no number words, no clock times, no counts. Say "your evening stop" and "a full night of sleep" instead of times or hours.
 - Never mention burnout risk, scores, readiness or percentages, and never promise an outcome.
-- Sleep is protected: never suggest sleeping less or studying after 22:00.
+- Sleep is protected: never suggest sleeping less or studying late.
 - One or two plain sentences, at most 240 characters, no lists, no emojis, no medical advice.`;
 
+/** Вход совета без чисел: модели нечего процитировать (MPQA-008). */
 export function coachPrompt(req: TriageRequest): string {
   return JSON.stringify({
-    sleepHours: req.settings.sleepHours,
-    studyEndsBy: "22:00",
-    tasksAfterCuts: req.tasks.map((t) => t.title),
+    sleep: "a full night of sleep is protected",
+    studyStop: "study ends at the evening stop",
+    // Задачи, которые срезы не убирают целиком; совет по ним не повторяет числа из названий.
+    tasksAfterCuts: req.tasks
+      .filter(
+        (t) =>
+          req.rebalance?.feasible !== false ||
+          !req.rebalance.recommendedCuts.some((c) => c.taskId === t.id && c.newHours === 0),
+      )
+      .map((t) => t.title),
   });
 }

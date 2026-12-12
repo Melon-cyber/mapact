@@ -136,7 +136,7 @@ describe("triage of an infeasible week (MPQA-007)", () => {
 
   it("keeps a number-free coach step from the model as step 3", async () => {
     const step =
-      "Start each day with the task you dread most, take a short break after every block, and keep 8 h of sleep and the 22:00 stop.";
+      "Start each day with the task you dread most, take a short break after every block, and keep your evening stop and a full night of sleep.";
     const res = await triage(triageRequest(), llmReturning(JSON.stringify({ step })));
     expect(res.aiMode).toBe("gemini");
     expect(res.steps[2]).toBe(step);
@@ -147,11 +147,26 @@ describe("triage of an infeasible week (MPQA-007)", () => {
     for (const step of [
       "Keep 8 h of sleep and stop by 22:00 to keep your burnout score at 0.",
       "Spend 3 hours on the demo first, then rest.",
+      // MPQA-008: ответы живого ретеста — время и часы сна тоже числа.
+      "Focus fully on one task at a time until your hard stop at 22:00, then protect your 8 hours of sleep.",
+      "Wrap up by 22:00 so you can get your eight hours of sleep.",
+      "Take a twenty minute walk after the hardest block.",
     ]) {
       const res = await triage(triageRequest(), llmReturning(JSON.stringify({ step })));
       expect(res.aiMode).toBe("fallback");
       expect(res.steps[2]).not.toBe(step);
     }
+  });
+
+  it("gives the model no numbers to quote in the coach prompt", async () => {
+    const prompts: string[] = [];
+    const llm: LlmClient = (req) => {
+      prompts.push(req.system, req.prompt);
+      return Promise.resolve(undefined);
+    };
+    await triage(triageRequest(), llm);
+    const [, prompt = ""] = prompts;
+    expect(prompt).not.toMatch(/\d/);
   });
 
   it("is the same offline, so the card reads the same without a key", async () => {

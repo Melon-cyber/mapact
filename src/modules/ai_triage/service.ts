@@ -65,7 +65,7 @@ export async function triage(
       temperature: 0.3,
     });
     const coach = text === undefined ? undefined : parseCoachStep(text);
-    if (coach !== undefined && coachStepIsSafe(coach, req.settings.sleepHours))
+    if (coach !== undefined && coachStepIsSafe(coach))
       return { aiMode: "gemini", steps: [cause, cuts, coach] };
     if (text !== undefined)
       report("[ai_triage] triage: coach step with numbers or outcome claims, using fallback");

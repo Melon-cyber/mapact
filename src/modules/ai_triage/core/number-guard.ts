@@ -32,8 +32,11 @@ export function onlyKnownNumbers(texts: readonly string[], facts: unknown): bool
 /** Слова-обещания про исход: в совете для невыполнимой недели их быть не должно (MPQA-007). */
 const OUTCOME_CLAIM = /\b(risk|score|readiness|ready|guarantee[sd]?|percent)\b|%/i;
 
-/** Совет без чисел, кроме часов сна и 22:00, и без обещаний про риск или готовность. */
-export function coachStepIsSafe(step: string, sleepHours: number): boolean {
-  const allowed = new Set([norm(sleepHours), 22, 0]);
-  return !OUTCOME_CLAIM.test(step) && numbersInText(step).every((n) => allowed.has(n));
+/** Числа словами: «eight hours», «half an hour», «twenty-two» — тоже числа (MPQA-008). */
+const NUMBER_WORD =
+  /\b(zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|hundred|half|dozen|twice)\b/i;
+
+/** Совет без единого числа (цифрами или словами), без времени и без обещаний про риск или готовность. */
+export function coachStepIsSafe(step: string): boolean {
+  return !OUTCOME_CLAIM.test(step) && !/\d/.test(step) && !NUMBER_WORD.test(step);
 }
