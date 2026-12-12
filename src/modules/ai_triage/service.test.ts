@@ -169,6 +169,24 @@ describe("triage of an infeasible week (MPQA-007)", () => {
     expect(prompt).not.toMatch(/\d/);
   });
 
+  it("leaves task titles with numbers out of the coach prompt", async () => {
+    const prompts: string[] = [];
+    const llm: LlmClient = (req) => {
+      prompts.push(req.prompt);
+      return Promise.resolve(undefined);
+    };
+    const req = triageRequest();
+    const [first, ...rest] = req.tasks;
+    if (first === undefined) throw new Error("fixture has no tasks");
+    for (const title of ["Algebra II test", "Algebra test"])
+      await triage({ ...req, tasks: [{ ...first, title }, ...rest] }, llm);
+    const titles = prompts.map(
+      (p) => (JSON.parse(p) as { tasksAfterCuts: string[] }).tasksAfterCuts,
+    );
+    expect(titles[0]).not.toContain("Algebra II test");
+    expect(titles[1]).toContain("Algebra test");
+  });
+
   it("is the same offline, so the card reads the same without a key", async () => {
     const offline = await triage(triageRequest(), undefined);
     const online = await triage(triageRequest(), llmReturning(smokeReply));

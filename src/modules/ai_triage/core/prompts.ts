@@ -1,4 +1,5 @@
 /** Системные промпты Gemini. Числа для триажа модель берёт только из переданного JSON. */
+import { coachStepIsSafe } from "./number-guard";
 import type { DecomposeRequest, TriageRequest } from "@/shared/contracts/ai";
 
 export const DECOMPOSE_SYSTEM = `You turn a stressed student's brain dump into a short list of study tasks.
@@ -74,26 +75,29 @@ export const triagePrompt = (req: TriageRequest): string => JSON.stringify(triag
  * модель добавляет один шаг-совет без чисел и обещаний про риск (MPQA-007).
  */
 export const TRIAGE_COACH_SYSTEM = `You are a calm study coach. A deterministic solver has proven the student's week does not fit and has already listed the cuts; the student sees them.
-Write ONE short, kind, practical step for getting through the week after making those cuts, as JSON: {"step":string}.
+Write a short, kind, practical step for getting through the week after making those cuts, as JSON: {"step":string}.
 Rules:
 - Do not repeat the deficit or the cuts, and do not name any other cause.
-- Use no numbers at all: no digits, no number words, no clock times, no counts. Say "your evening stop" and "a full night of sleep" instead of times or hours.
+- Use no numbers at all: no digits, no number words, no ordinals, no Roman numerals, no clock times, no counts. A filter rejects any step with a number.
+- Phrases that count as numbers, with what to write instead: "one task at a time" -> "the task in front of you"; "first" -> "start with"; "a couple of" -> "a few"; "half" -> "part"; "twice" -> "again"; "double-check" -> "check again"; "single" -> leave it out.
+- Say "your evening stop" and "a full night of sleep" instead of times or hours.
 - Never mention burnout risk, scores, readiness or percentages, and never promise an outcome.
 - Sleep is protected: never suggest sleeping less or studying late.
-- One or two plain sentences, at most 240 characters, no lists, no emojis, no medical advice.`;
+- Keep it to plain sentences, at most 240 characters, no lists, no emojis, no medical advice.`;
 
-/** Вход совета без чисел: модели нечего процитировать (MPQA-008). */
+/**
+ * Вход совета без чисел: модели нечего процитировать (MPQA-008).
+ * Названия задач с числами («Algebra II test») не передаём: назвав такую задачу, совет не прошёл бы фильтр.
+ */
 export function coachPrompt(req: TriageRequest): string {
+  const kept = req.tasks.filter(
+    (t) =>
+      req.rebalance?.feasible !== false ||
+      !req.rebalance.recommendedCuts.some((c) => c.taskId === t.id && c.newHours === 0),
+  );
   return JSON.stringify({
     sleep: "a full night of sleep is protected",
     studyStop: "study ends at the evening stop",
-    // Задачи, которые срезы не убирают целиком; совет по ним не повторяет числа из названий.
-    tasksAfterCuts: req.tasks
-      .filter(
-        (t) =>
-          req.rebalance?.feasible !== false ||
-          !req.rebalance.recommendedCuts.some((c) => c.taskId === t.id && c.newHours === 0),
-      )
-      .map((t) => t.title),
+    tasksAfterCuts: kept.map((t) => t.title).filter((title) => coachStepIsSafe(title)),
   });
 }
