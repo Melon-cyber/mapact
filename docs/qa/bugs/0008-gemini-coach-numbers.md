@@ -21,3 +21,9 @@ ADR 0010 разрешает время окончания учёбы и часы
 Исправление по ADR 0011 отклоняет `22:00`, `8 hours` и `eight hours` по отдельности. Совет без чисел сохраняется. Шаги 1–2 совпадают дословно во всех этих случаях.
 
 В том же сценарии локальный мок Gemini вернул `{"step":"Take a sixty minute break before your evening stop."}`. **Ожидание** — режим `fallback` и офлайн-совет. **Факт** — HTTP 200, `aiMode: "gemini"` и этот текст в шаге 3 под подписью Gemini. `NUMBER_WORD` содержит `fifty` и `hundred`, но пропускает `sixty`, `seventy`, `eighty` и `ninety`. В API-тесте воспроизведён `sixty` и помечен `it.fails` до исправления. [ADR 0011](../../adr/0011-coach-step-without-numbers.md) · [Проверка](../../../src/modules/ai_triage/core/number-guard.ts#L35) · [API-тест](../../../tests/mapact-api.test.ts)
+
+## Ретест на `d9be320`
+
+Случай `sixty` исправлен. Тест API проходит без `.fails`. В локальном интерфейсе десятки, сотни, составные через дефис, порядковые, `half`, `dozen`, `II` и `Ⅻ` в проверенных ответах заменены офлайн-советом. Шаги решателя совпали дословно.
+
+В том же сценарии заменить ответ Gemini моком `{"step":"Finish chapter iv before the evening stop."}`. **Ожидание** — `fallback` по правилу ADR 0011 для римских чисел от двух знаков. **Факт** — HTTP 200 и `aiMode: "gemini"`. В UI этот текст показан дословно с подписью Gemini. Проверка римских чисел чувствительна к регистру. API-тест на этот сценарий отмечен `it.fails` до исправления. [Код проверки](../../../src/modules/ai_triage/core/number-guard.ts#L84) · [API-тест](../../../tests/mapact-api.test.ts)

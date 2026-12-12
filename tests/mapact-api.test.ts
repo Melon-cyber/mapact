@@ -167,8 +167,7 @@ describe("AC-6: ai_triage at the HTTP boundary", () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
-  // MPQA-008 remains open for spelled-out tens. Remove .fails when the filter rejects them.
-  it.fails("uses fallback when Gemini spells out sixty (MPQA-008)", async () => {
+  it("uses fallback when Gemini spells out sixty (MPQA-008)", async () => {
     const { triage } = await routes();
     vi.stubEnv("GEMINI_API_KEY", "qa-only-synthetic-key");
     const step = "Take a sixty minute break before your evening stop.";
@@ -178,6 +177,19 @@ describe("AC-6: ai_triage at the HTTP boundary", () => {
     expect(response.status).toBe(200);
     const result = TriageResponseSchema.parse(await response.json());
     expect(result.aiMode).toBe("fallback");
+  });
+
+  // MPQA-008 remains open for lowercase Roman numerals in chapter references.
+  it.fails("uses fallback for a lowercase Roman chapter number (MPQA-008)", async () => {
+    const { triage } = await routes();
+    vi.stubEnv("GEMINI_API_KEY", "qa-only-synthetic-key");
+    fetchMock.mockResolvedValueOnce(
+      geminiReply({ step: "Finish chapter iv before the evening stop." }),
+    );
+
+    const response = await triage(request("triage", JSON.stringify(triageBody)));
+    expect(response.status).toBe(200);
+    expect(TriageResponseSchema.parse(await response.json()).aiMode).toBe("fallback");
   });
 
   it("admits 12 AI-backed requests across routes in one client window and restores the quota", async () => {
