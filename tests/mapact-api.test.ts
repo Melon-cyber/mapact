@@ -179,8 +179,7 @@ describe("AC-6: ai_triage at the HTTP boundary", () => {
     expect(result.aiMode).toBe("fallback");
   });
 
-  // MPQA-008 remains open for lowercase Roman numerals in chapter references.
-  it.fails("uses fallback for a lowercase Roman chapter number (MPQA-008)", async () => {
+  it("uses fallback for a lowercase Roman chapter number (MPQA-008)", async () => {
     const { triage } = await routes();
     vi.stubEnv("GEMINI_API_KEY", "qa-only-synthetic-key");
     fetchMock.mockResolvedValueOnce(
