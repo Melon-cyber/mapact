@@ -32,11 +32,63 @@ export function onlyKnownNumbers(texts: readonly string[], facts: unknown): bool
 /** Слова-обещания про исход: в совете для невыполнимой недели их быть не должно (MPQA-007). */
 const OUTCOME_CLAIM = /\b(risk|score|readiness|ready|guarantee[sd]?|percent)\b|%/i;
 
-/** Числа словами: «eight hours», «half an hour», «twenty-two» — тоже числа (MPQA-008). */
-const NUMBER_WORD =
-  /\b(zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|hundred|half|dozen|twice)\b/i;
+/** Числительные английского: из них собираются составные («twenty-two», «one hundred and sixty»). */
+const UNITS = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine"];
+const TEENS = [
+  "ten",
+  "eleven",
+  "twelve",
+  "thirteen",
+  "fourteen",
+  "fifteen",
+  "sixteen",
+  "seventeen",
+  "eighteen",
+  "nineteen",
+];
+const TENS = ["twenty", "thirty", "forty", "fifty", "sixty", "seventy", "eighty", "ninety"];
+const SCALES = ["hundred", "thousand", "million", "billion"];
+/** Неправильные порядковые; остальные — кардинал + «th», десятки — «-ty» → «-tieth». */
+const IRREGULAR_ORDINALS = ["first", "second", "third", "fifth", "eighth", "ninth", "twelfth"];
+/** Количества и кратности, которые тоже называют число. «once» не берём: чаще это союз «как только». */
+const QUANTITIES = [
+  "half",
+  "halves",
+  "quarter",
+  "dozen",
+  "couple",
+  "pair",
+  "single",
+  "double",
+  "triple",
+  "quadruple",
+  "twice",
+  "thrice",
+];
 
-/** Совет без единого числа (цифрами или словами), без времени и без обещаний про риск или готовность. */
+const ordinalOf = (w: string): string => (w.endsWith("ty") ? `${w.slice(0, -1)}ieth` : `${w}th`);
+const CARDINALS = [...UNITS, ...TEENS, ...TENS, ...SCALES];
+const ORDINALS = [
+  ...IRREGULAR_ORDINALS,
+  ...CARDINALS.filter(
+    (w) => !["one", "two", "three", "five", "eight", "nine", "twelve"].includes(w),
+  ).map(ordinalOf),
+];
+const NUMBER_WORDS: ReadonlySet<string> = new Set(
+  [...CARDINALS, ...ORDINALS, ...QUANTITIES].flatMap((w) => [w, `${w}s`]),
+);
+
+/** Число словами где угодно в тексте: «sixty minute break», «twenty-two», «a third of», «Algebra II». */
+export function hasNumberWord(text: string): boolean {
+  const words = text.toLowerCase().split(/[^a-z]+/);
+  // Римские числа от двух знаков: «II», «XIV» (одиночное «I» — местоимение).
+  return words.some((w) => NUMBER_WORDS.has(w)) || /\b[IVXLCDM]{2,}\b/.test(text);
+}
+
+/** Любой числовой символ Юникода: цифры, «½», «²», арабские и прочие цифры. */
+const NUMERIC_CHAR = /\p{N}/u;
+
+/** Совет без единого числа (цифрами, словами или римскими), без времени и без обещаний про риск (MPQA-008). */
 export function coachStepIsSafe(step: string): boolean {
-  return !OUTCOME_CLAIM.test(step) && !/\d/.test(step) && !NUMBER_WORD.test(step);
+  return !OUTCOME_CLAIM.test(step) && !NUMERIC_CHAR.test(step) && !hasNumberWord(step);
 }
