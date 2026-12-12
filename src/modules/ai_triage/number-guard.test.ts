@@ -17,6 +17,13 @@ describe("hasNumberWord (MPQA-008)", () => {
     "Do a couple of short reviews.",
     "Review twice before bed.",
     "Finish Algebra II before the evening stop.",
+    // MPQA-008, ретест 14e98ba: строчные римские в номерах.
+    "Finish chapter iv before the evening stop.",
+    "Start with Part I of the reading.",
+    "Review units ii and iii.",
+    "Do lesson x after a short break.",
+    "Then move to (iv) on the problem set.",
+    "Skim section xii first.",
     "Thousands of students feel this way.",
   ])("finds the number in %s", (text) => {
     expect(hasNumberWord(text)).toBe(true);
@@ -28,6 +35,9 @@ describe("hasNumberWord (MPQA-008)", () => {
     "Keep a full night of sleep and take short breaks.",
     "I know this is a lot; be kind to yourself.",
     "Tenacity matters, but so does rest.",
+    "Mix active recall with a calm review, and dim the screen in the mid evening.",
+    "Did you know civil breaks help? I find they do.",
+    "Keep a vivid picture of why this matters.",
   ])("finds no number in %s", (text) => {
     expect(hasNumberWord(text)).toBe(false);
   });

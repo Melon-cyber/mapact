@@ -78,11 +78,70 @@ const NUMBER_WORDS: ReadonlySet<string> = new Set(
   [...CARDINALS, ...ORDINALS, ...QUANTITIES].flatMap((w) => [w, `${w}s`]),
 );
 
-/** Число словами где угодно в тексте: «sixty minute break», «twenty-two», «a third of», «Algebra II». */
+/** Корректное римское число (I…MMMCMXCIX): «iv», «XII», «mix»; но не «did», «civil», «dim», «mid». */
+const ROMAN = /^m{0,3}(cm|cd|d?c{0,3})(xc|xl|l?x{0,3})(ix|iv|v?i{0,3})$/i;
+/** Слова, за которыми идёт номер: «chapter iv», «Part I», «unit ii» (MPQA-008, ретест 14e98ba). */
+const NUMBERED_NOUNS = new Set(
+  [
+    "chapter",
+    "part",
+    "unit",
+    "section",
+    "lesson",
+    "module",
+    "volume",
+    "vol",
+    "book",
+    "act",
+    "scene",
+    "appendix",
+    "phase",
+    "stage",
+    "week",
+    "day",
+    "level",
+    "step",
+    "page",
+    "problem",
+    "exercise",
+    "question",
+    "task",
+    "lab",
+    "topic",
+    "lecture",
+    "paper",
+    "quiz",
+    "exam",
+    "test",
+    "article",
+    "figure",
+    "table",
+  ].flatMap((w) => [w, `${w}s`]),
+);
+
+/**
+ * Римское число как число, а не как слово:
+ * - заглавными от двух знаков, где угодно: «Algebra II», «XIV»;
+ * - любым регистром, даже одной буквой, после слова-номера: «chapter iv», «Part I»;
+ * - любым регистром как пункт списка: «(iv)», «ii)».
+ * Строчные «i», «mix», «did», «civil» в обычном тексте числом не считаются.
+ */
+function hasRomanNumeral(text: string): boolean {
+  return [...text.matchAll(/[A-Za-z]+/g)].some((m, i, all) => {
+    const word = m[0];
+    if (!ROMAN.test(word)) return false;
+    if (word.length >= 2 && word === word.toUpperCase()) return true;
+    const prev = i > 0 ? all[i - 1]?.[0].toLowerCase() : undefined;
+    if (prev !== undefined && NUMBERED_NOUNS.has(prev)) return true;
+    const after = text.charAt(m.index + word.length);
+    return after === ")";
+  });
+}
+
+/** Число словами где угодно в тексте: «sixty minute break», «twenty-two», «a third of», «chapter iv». */
 export function hasNumberWord(text: string): boolean {
   const words = text.toLowerCase().split(/[^a-z]+/);
-  // Римские числа от двух знаков: «II», «XIV» (одиночное «I» — местоимение).
-  return words.some((w) => NUMBER_WORDS.has(w)) || /\b[IVXLCDM]{2,}\b/.test(text);
+  return words.some((w) => NUMBER_WORDS.has(w)) || hasRomanNumeral(text);
 }
 
 /** Любой числовой символ Юникода: цифры, «½», «²», арабские и прочие цифры. */
