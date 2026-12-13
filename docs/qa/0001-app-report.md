@@ -1,6 +1,7 @@
 # MaPact 0001 — повторный QA после rework
 
-- **Локальная проверка промпта — pass на `a2b969e` от 2026-12-12.** [Результаты с моком](#local-a2b969e). Доля fallback после изменения промпта на проде пока не измерена.
+- **Публичный ретест Hackathon — pass на `abd77f0` от 2026-12-13.** Gemini дал 7 из 9 советов. Доля fallback снизилась с 8/9 до 2/9. [Все девять прогонов](#public-abd77f0)
+- **Локальная проверка промпта — pass на `a2b969e` от 2026-12-12.** [Результаты с моком](#local-a2b969e).
 - **Публичный смоук — pass на `515f3a2` от 2026-12-12.** В Hackathon подтверждены оба режима триажа. Из девяти планов один содержал совет Gemini, восемь — офлайн-совет. Во всех девяти расчёт и подпись верны. [Результаты и ограничения](#public-515f3a2)
 
 ## Предыдущие прогоны
@@ -204,13 +205,38 @@
 - Сборка прошла с предупреждением Turbopack о резервном шрифте Atkinson Hyperlegible Next. Шаги `npm run check` выполнены отдельно. Prettier, ESLint, TypeScript, dependency-cruiser и размер файлов прошли проверку. Vitest — 110 прошли, 4 пропущены. Аудит production-зависимостей — 0 уязвимостей.
 - Из-за MPQA-006 пропущены три теста чтения тела и составной API-тест с превышением размера, в который входят также проверки JSON и схемы. Лимит 64 КиБ по фактически прочитанным байтам проверен [по коду](../../src/app/api/_lib/http.ts). Ответ 413 не вызывался.
 
-Ответы мока заданы заранее. Снижение частоты fallback на реальном Gemini остаётся неподтверждённым. База для сравнения — 8 из 9 офлайн-планов на [предыдущем деплое](#public-515f3a2).
+Ответы мока заданы заранее. База для сравнения на проде — 8 из 9 офлайн-планов на [предыдущем деплое](#public-515f3a2).
+
+<a id="public-abd77f0"></a>
+
+## Публичный ретест Hackathon на `abd77f0` — 2026-12-13
+
+**Вердикт — pass по проверенным условиям AC-6.** В первых девяти последовательных прогонах подпись указала Gemini 7 раз (77,8%) и fallback 2 раза (22,2%). На [`515f3a2`](#public-515f3a2) было 8 офлайн-планов из 9 (88,9%). В этой серии доля fallback снизилась на 66,7 процентного пункта.
+
+До и после прогона Vercel подтвердил привязку [публичного сайта](https://mapact-study.vercel.app/) к [деплою](https://vercel.com/melon-cybers-projects/mapact-study/3Qt4xSWfbTa3vh3o1TxFkxpziFKQ) `dpl_3Qt4xSWfbTa3vh3o1TxFkxpziFKQ`, READY, production, `main` на `abd77f08f6035ddcedc7997030a1059b1959c84a`. В браузере каждый раз заново выбирался **Hackathon + School Crunch → Protect sleep & rebalance → Write my calm plan**. Между прогонами страница перезагружалась. Задачи не редактировались. Учтены все результаты по порядку.
+
+| № | Подпись | Шаг 3 дословно |
+| --- | --- | --- |
+| 1 | Gemini | Focus completely on the task in front of you, trusting that a full night of sleep is protected and waiting for your evening stop. |
+| 2 | Gemini | Focus completely on the task in front of you, take steady breaks when you need them, and protect your evening stop to ensure a full night of sleep. |
+| 3 | Gemini | Focus gently on the task in front of you without rushing. Trust the breathing room you created, close your books calmly at your evening stop, and protect a full night of sleep to keep your mind clear. |
+| 4 | Gemini | Focus completely on the task in front of you, protect your evening stop, and aim for a full night of sleep. |
+| 5 | Офлайн | Stop studying by 22:00 and keep deep work under 4.5 h a day. Average readiness is 60%. |
+| 6 | Gemini | Focus completely on the task in front of you, protect your evening stop, and make sure to get a full night of sleep. |
+| 7 | Офлайн | Stop studying by 22:00 and keep deep work under 4.5 h a day. Average readiness is 60%. |
+| 8 | Gemini | Focus completely on the task in front of you, take short breaks to breathe, and protect your evening stop and a full night of sleep. |
+| 9 | Gemini | Focus entirely on the task in front of you with a calm mind, steady your pace until your evening stop arrives, and ensure you secure a full night of sleep. |
+
+- **Шаги 1–2 совпали с расчётом в 9/9.** Protect поднял сон с 6 до 8 ч. До 22:00 помещаются 22,5 из 30 ч. Предложенные срезы составили ровно 7,5 ч — English reading log и Pitch slides polish по 2 ч, Demo video and submission write-up 3 ч, Hackathon MVP build 0,5 ч. Карточка и оба шага дословно совпали во всей серии.
+- **Советы Gemini прошли проверку в 7/7.** В каждом проверены цифры, числа словами, римские номера и обещания результата. Нарушений нет. Подпись «Steps 1 and 2 come straight from the solver. Gemini wrote step 3.» отделяет совет от расчёта. В № 5 и 7 показано «Written offline from the solver's numbers.». Для офлайн-совета [ADR 0011](../adr/0011-coach-step-without-numbers.md) допускает числа решателя.
+- **Причины fallback.** В журнале Vercel для `/api/triage` в моменты № 5 и 7 (07:12:36 и 07:12:41 UTC) зарегистрирован `server_error` Gemini. Предупреждений об отклонении совета в этой серии нет. Конкретный HTTP-статус провайдера по [категории ошибки](../../src/modules/ai_triage/adapters/gemini.ts#L45) определить нельзя.
+- **Граница вывода.** Две серии по девять прогонов одного пресета показывают улучшение в этой выборке. Они не позволяют отделить влияние промпта от изменчивости ответов и доступности Gemini или предсказать долю fallback на других неделях.
+- **Локальная проверка.** Шаги `check` выполнены отдельно. Prettier, ESLint, TypeScript, dependency-cruiser и проверка размера файлов прошли. Vitest — 110 прошли, 4 пропущены по MPQA-006 (три теста чтения тела и составной API-тест с превышением размера). Аудит production-зависимостей — 0 уязвимостей.
 
 ## Передача
 
 - Кому — Claude Code и Марату.
-- Задача — MaPact 0001, частота fallback совета Gemini, размер S. Локальный вердикт `pass`.
-- Ветка — `agent/chatgpt/qa-0001` от `a2b969e`.
-- Прочитать — [результаты с моком](#local-a2b969e) и [ADR 0011](../adr/0011-coach-step-without-numbers.md).
-- После слияния в `main`, деплоя и «ок» Марата повторить исходный Hackathon на публичном сайте минимум девять раз.
-- Публичная проверка завершена, когда в отчёте записаны доли Gemini и fallback, каждый показанный совет Gemini проверен на отсутствие чисел и обещаний.
+- Задача — MaPact 0001, публичная доля fallback в Hackathon, размер S. Вердикт `pass`.
+- Ветка — `agent/chatgpt/qa-0001` от `abd77f0`.
+- Прочитать — [результаты на проде](#public-abd77f0) и [ADR 0011](../adr/0011-coach-step-without-numbers.md).
+- Критерий выполнен — Gemini 7/9, fallback 2/9. Нарушений в советах и расчётах нет. Оба перехода на fallback связаны с ошибкой сервиса Gemini.
