@@ -2,7 +2,7 @@
 type: project
 status: active
 created: 2026-12-06
-updated: 2026-12-07
+updated: 2026-12-13
 tags:
   - project
   - spec
@@ -19,6 +19,7 @@ aliases:
 > **Хакатон:** Ryze Hacks 2026 (`https://ryzehacks.devpost.com/`), трек **Student Wellbeing and Productivity** (+ opt-in **Best Design** и дивизион **Best High School 16–18**; участвует в **Overall Winner**).
 > **Окно кодинга:** **10 декабря 13:00 — 18 декабря 12:45 по Астане** (`10 дек 00:00 PST — 17 дек 23:45 PST`) — 7,5 дней.
 > **Ryze Submission ID (для формы Devpost):** `RYZE-YR93NU` *(получен 2026-12-06)*.
+> **Живой продакшен (ADR 0008):** `https://mapact-study.vercel.app` *(поддомен `mapact.vercel.app` занят чужим проектом)* · **Репозиторий:** `https://github.com/Melon-cyber/mapact`.
 > **Размер задачи:** **M** (спека Gemini → каркас/AI/UI Claude → детерминированный симулятор/решатель/ICS и QA ChatGPT → аудит Gemini → слияние и деплой на Vercel Hobby за \$0).
 
 ---
@@ -204,7 +205,7 @@ C:\dev\mapact\
 - **День 2–3 (11–12 дек):**
   - *ChatGPT* (`agent/chatgpt/0001-mapact-engine`) реализует `src/modules/burnout_engine/` (`load_model`, `retention_model`, `rebalance_solver`, `ics_export`) + полный набор юнит- и инвариантных тестов.
   - *Claude* параллельно реализует `src/modules/ai_triage/` (`/api/decompose`, `/api/triage` + Gemini + fallback) и студийный UI (`src/app/`).
-- **День 4 (13 дек):** *Claude* подключает готовый `burnout_engine`, полирует UI (*Best Design*, 375/768/1440 px, живые ползунки, тепловая карта, Before/After diff, `.ics` экспорт) и деплоит на Vercel Hobby (`https://mapact.vercel.app`).
+- **День 4 (13 дек):** *Claude* подключает готовый `burnout_engine`, полирует UI (*Best Design*, 375/768/1440 px, живые ползунки, тепловая карта, Before/After diff, `.ics` экспорт) и деплоит на Vercel Hobby (`https://mapact-study.vercel.app`, см. `docs/adr/0008-public-deploy.md`).
 - **День 5 (14 дек):** *ChatGPT* (`agent/chatgpt/qa-0001`) прогоняет полный QA против AC-1..AC-8 → `docs/qa/0001-report.md` (`pass`).
 - **День 6 (15 дек):** *Gemini* проводит независимый аудит (`docs/audits/0001-mapact-mvp.md`) и готовит текст подачи Devpost (`docs/devpost/0001-submission.md`, включая **60-Second Judge Test**, Submission ID **`RYZE-YR93NU`** и раскрытие AI-инструментов) + собирает 2-минутное демо-видео (1080p, ElevenLabs + живой голос Марата).
 - **День 7 (16–17 дек):** *Claude* сливает всё в `main`, обновляет `README.md` и Vercel; Марат проверяет видео, загружает на YouTube и **сдаёт заявку на Ryze Hacks 2026 вечером 17 декабря** (запас ~15 часов до дедлайна 18 дек 12:45 Астана, плюс 2,5 дня отдыха до старта ForgeHacks 20 дек 22:00!).
@@ -213,7 +214,7 @@ C:\dev\mapact\
 
 ## 8. 60-Second Judge Test (для Devpost и демо-видео)
 
-1. Открой `https://mapact.vercel.app` (логин не нужен) — по умолчанию загружен **`Finals Week Collapse`** (3 экзамена + эссе за 5 дней, `5.5 ч` сна): Burnout Risk в красной зоне `CRITICAL`, прогноз запоминания ~50%.
+1. Открой `https://mapact-study.vercel.app` (логин не нужен) — по умолчанию загружен **`Finals Week Collapse`** (3 экзамена + эссе за 5 дней, `5.5 ч` сна): Burnout Risk в красной зоне `CRITICAL`, прогноз запоминания ~50%.
 2. Потяни ползунок сна до **`8.0 ч`** и нажми **«Protect Sleep & Rebalance»** — за `<10 мс` увидишь diff *До → После* (резкое падение риска выгорания, рост Exam Retention %, исчезновение ночной зубрёжки) и кнопку **Export `.ics`**.
 3. Переключи пресет на **`Hackathon + School Crunch`** (или **`IELTS Sprint`**) — увидишь либо интервальный план по 4 секциям IELTS, либо **математическое доказательство нехватки часов** с точным списком задач для сокращения скоупа.
 
