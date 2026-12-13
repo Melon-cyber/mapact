@@ -15,7 +15,7 @@ export function RetentionBars({ tasks, report, before, colors, dayName }: Props)
   if (tasks.length === 0)
     return <p className="text-sm text-muted">Add a task to see how ready you will be for it.</p>;
   return (
-    <ul className="space-y-3">
+    <ul className="space-y-4">
       {report.retention.map((r) => {
         const task = tasks.find((t) => t.id === r.taskId);
         if (task === undefined) return null;
@@ -38,7 +38,7 @@ export function RetentionBars({ tasks, report, before, colors, dayName }: Props)
                 {r.retentionPct}%
               </span>
             </div>
-            <div className="relative mt-1 h-2.5 rounded-full bg-linen">
+            <div className="relative mt-1.5 h-1.5 rounded-full bg-linen">
               <div
                 className="h-full rounded-full"
                 style={{
@@ -48,7 +48,7 @@ export function RetentionBars({ tasks, report, before, colors, dayName }: Props)
               />
               {was !== undefined && (
                 <span
-                  className="absolute -top-1 h-4.5 w-0.5 bg-ink/60"
+                  className="absolute -top-1 h-3.5 w-0.5 bg-ink/60"
                   style={{ left: `${String(was)}%` }}
                   aria-hidden
                 />
@@ -56,9 +56,10 @@ export function RetentionBars({ tasks, report, before, colors, dayName }: Props)
             </div>
             <p className="mt-0.5 text-xs text-muted">
               {task.deadlineDay >= report.days.length
-                ? "Due the morning after the plan"
-                : `Due ${dayName(task.deadlineDay)} at 09:00`}
-              , studied on {r.studyDays === 1 ? "1 day" : `${String(r.studyDays)} days`}
+                ? "Due after the week"
+                : `Due ${dayName(task.deadlineDay)}`}
+              {" · "}
+              {r.studyDays === 1 ? "1 study day" : `${String(r.studyDays)} study days`}
             </p>
           </li>
         );

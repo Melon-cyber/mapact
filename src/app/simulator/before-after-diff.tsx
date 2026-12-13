@@ -1,4 +1,4 @@
-/** До → После: цифры плана студента против сна-безопасного плана решателя. */
+/** До → После одной строкой: цифры плана студента против сна-безопасного плана решателя. Только после Protect. */
 import type { StudyBlock } from "@/shared/contracts/plan";
 import type { BurnoutReport } from "@/shared/contracts/report";
 import type { SimSettings } from "@/shared/contracts/settings";
@@ -16,9 +16,6 @@ const lateHours = (blocks: readonly StudyBlock[]): number =>
     (sum, b) => sum + Math.max(0, b.endMinute - Math.max(b.startMinute, 22 * 60)) / 60,
     0,
   );
-
-const blockKey = (b: StudyBlock): string =>
-  `${b.taskId}|${String(b.dayIndex)}|${String(b.startMinute)}|${String(b.endMinute)}`;
 
 type Row = Readonly<{ label: string; before: string; after: string; better: boolean | undefined }>;
 
@@ -64,46 +61,32 @@ export function BeforeAfterDiff({
   before,
   after,
 }: Readonly<{ before: Side | undefined; after: Side }>) {
-  if (before === undefined)
-    return (
-      <p className="text-sm text-muted">
-        Press <span className="font-semibold text-ink">Protect sleep &amp; rebalance</span> to
-        compare this plan with one that keeps your sleep and ends every day by 22:00.
-      </p>
-    );
-  const kept = new Set(before.blocks.map(blockKey));
-  const moved = after.blocks.filter((b) => !kept.has(blockKey(b))).length;
+  if (before === undefined) return null;
+  const shown = new Set(["Burnout risk", "Exam readiness", "Study after 22:00"]);
+  const changed = rows(before, after).filter((r) => shown.has(r.label) && r.better !== undefined);
+  if (changed.length === 0) return null;
   return (
-    <div>
-      <table className="w-full text-sm">
-        <thead>
-          <tr className="text-left text-xs text-muted">
-            <th className="pb-1 font-normal">Your plan</th>
-            <th className="pb-1 text-right font-normal">Before</th>
-            <th className="pb-1 text-right font-normal">After</th>
-          </tr>
-        </thead>
-        <tbody>
-          {rows(before, after).map((r) => (
-            <tr key={r.label} className="border-t border-rule">
-              <th scope="row" className="py-1.5 text-left font-normal">
-                {r.label}
-              </th>
-              <td className="py-1.5 text-right text-muted">{r.before}</td>
-              <td
-                className={`py-1.5 text-right font-display font-semibold ${r.better === true ? "text-calm" : r.better === false ? "text-crit" : ""}`}
-              >
-                {r.after}
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-      <p className="mt-2 text-xs text-muted">
-        {moved === 0
-          ? "No blocks moved."
-          : `${String(moved)} study ${moved === 1 ? "block" : "blocks"} placed differently.`}
-      </p>
-    </div>
+    <dl
+      aria-label="Before and after"
+      className="flex flex-wrap justify-center gap-x-5 gap-y-1 text-sm"
+    >
+      {changed.map((r) => (
+        <div key={r.label} className="flex items-baseline gap-1.5">
+          <dt className="text-muted">{r.label}</dt>
+          <dd>
+            <span className="text-muted">{r.before}</span>
+            <span aria-hidden className="mx-1 text-muted">
+              →
+            </span>
+            <span className="sr-only"> to </span>
+            <span
+              className={`font-display font-semibold ${r.better === true ? "text-calm" : "text-crit"}`}
+            >
+              {r.after}
+            </span>
+          </dd>
+        </div>
+      ))}
+    </dl>
   );
 }

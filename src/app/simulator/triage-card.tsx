@@ -28,22 +28,20 @@ function Proof({
   const label = (d: number): string =>
     d >= result.capacityByDay.length ? "the morning after" : dayName(d);
   return (
-    <div className="rounded-xl border-l-4 border-crit bg-crit/5 p-3">
-      <p className="font-display text-lg font-semibold text-crit">
-        This week is {hours(result.deficitHours)} short, even with full sleep
+    <div className="rounded-2xl bg-crit/[0.06] p-4 ring-1 ring-crit/25 sm:p-5">
+      <p className="font-display text-2xl font-semibold text-crit">
+        {hours(result.deficitHours)} short, even with full sleep
       </p>
-      <p className="mt-1 text-sm text-muted">
-        Hours your tasks need before each deadline, against the hours that fit before 22:00:
-      </p>
-      <table className="mt-2 w-full text-sm">
+      <p className="mt-1 text-sm text-muted">Needed vs. available before 22:00, by deadline</p>
+      <table className="mt-3 w-full text-sm">
         <tbody>
           {result.prefixChecks.map((p) => (
             <tr key={p.deadlineDay} className="border-t border-rule/70">
               <th scope="row" className="py-1 text-left font-normal">
                 Due by {label(p.deadlineDay)}
               </th>
-              <td className="py-1 text-right">
-                {hours(p.requiredHours)} needed, {hours(p.capacityHours)} available
+              <td className="py-1 text-right whitespace-nowrap text-muted">
+                {hours(p.requiredHours)} / {hours(p.capacityHours)}
               </td>
               <td
                 className={`w-20 py-1 text-right font-semibold ${p.deficitHours > 0 ? "text-crit" : "text-calm"}`}
@@ -54,21 +52,21 @@ function Proof({
           ))}
         </tbody>
       </table>
-      <p className="mt-3 font-medium">Smallest cuts that make it fit</p>
+      <p className="mt-4 font-medium">Cuts that make it fit</p>
       <ul className="mt-1 space-y-1 text-sm">
         {result.recommendedCuts.map((c) => (
           <li key={c.taskId} className="flex flex-wrap justify-between gap-x-3">
-            <span>
-              {c.taskTitle}: {hours(c.currentHours)} to {hours(c.newHours)}
+            <span title={CUT_REASON[c.reasonCode]}>{c.taskTitle}</span>
+            <span className="whitespace-nowrap text-muted">
+              {hours(c.currentHours)} → {hours(c.newHours)}
             </span>
-            <span className="text-muted">{CUT_REASON[c.reasonCode]}</span>
           </li>
         ))}
       </ul>
       <button
         type="button"
         onClick={onApplyCuts}
-        className="mt-3 w-full rounded-xl bg-night px-4 py-2.5 font-semibold text-sheet hover:bg-night-soft"
+        className="mt-4 w-full rounded-2xl bg-night px-4 py-2.5 font-semibold text-sheet hover:bg-night-soft"
       >
         Apply cuts and rebalance
       </button>
@@ -85,36 +83,36 @@ export function TriageCard({
   onAskTriage,
 }: Props) {
   return (
-    <div className="space-y-4">
+    <div className="space-y-5">
       {result !== null && !result.feasible && (
         <Proof result={result} dayName={dayName} onApplyCuts={onApplyCuts} />
       )}
-      {result?.feasible === true && (
-        <p className="rounded-xl border-l-4 border-calm bg-calm/5 p-3 text-sm">
-          Everything fits before 22:00 with your sleep protected.
-        </p>
-      )}
       {triage === null ? (
-        <div>
-          <p className="text-sm text-muted">
-            Get three calm next steps, written only from the numbers on this page.
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <p className={`text-sm ${result?.feasible === true ? "text-calm" : "text-muted"}`}>
+            {result?.feasible === true
+              ? "Everything fits before 22:00."
+              : result === null
+                ? "Three calm next steps from these numbers."
+                : "Three calm steps to get through the week."}
           </p>
           <button
             type="button"
             onClick={onAskTriage}
             disabled={triageState === "loading"}
-            className="mt-2 rounded-xl border border-night px-4 py-2 font-semibold text-night hover:bg-night hover:text-sheet disabled:opacity-60"
+            className="rounded-2xl border border-night px-4 py-2 font-semibold text-night hover:bg-night hover:text-sheet disabled:opacity-60"
           >
             {triageState === "loading" ? "Writing your plan…" : "Write my calm plan"}
           </button>
           {triageState === "error" && (
-            <p className="mt-2 text-sm text-crit">
-              The plan service did not answer. Check your connection and try again.
-            </p>
+            <p className="w-full text-sm text-crit">The plan service did not answer. Try again.</p>
           )}
         </div>
       ) : (
         <div>
+          {result?.feasible === true && (
+            <p className="mb-3 text-sm text-calm">Everything fits before 22:00.</p>
+          )}
           <ol className="list-decimal space-y-2 pl-5 text-[15px]">
             {triage.steps.map((step) => (
               <li key={step}>{step}</li>

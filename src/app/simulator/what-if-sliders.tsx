@@ -27,7 +27,7 @@ function Slider({
   label: string;
   value: number;
   range: Readonly<{ min: number; max: number; step: number }>;
-  note: string;
+  note?: string;
   onValue: (value: number) => void;
 }>) {
   return (
@@ -36,7 +36,7 @@ function Slider({
         <label htmlFor={id} className="font-medium">
           {label}
         </label>
-        <output htmlFor={id} className="font-display text-xl font-semibold">
+        <output htmlFor={id} className="font-display text-2xl font-semibold">
           {hours(value)}
         </output>
       </div>
@@ -52,7 +52,7 @@ function Slider({
           onValue(Number(e.target.value));
         }}
       />
-      <p className="text-xs text-muted">{note}</p>
+      {note !== undefined && <p className="text-xs text-crit">{note}</p>}
     </div>
   );
 }
@@ -60,17 +60,15 @@ function Slider({
 export function WhatIfSliders({ settings, onChange, onProtect }: Props) {
   const short = settings.sleepHours < PROTECTED_SLEEP_HOURS;
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-6">
       <Slider
         id="sleep"
         label="Sleep per night"
         value={settings.sleepHours}
         range={SLEEP_RANGE}
-        note={
-          short
-            ? `${hours(PROTECTED_SLEEP_HOURS - settings.sleepHours)} below the 8 h your memory consolidates on`
-            : "Enough to consolidate what you study"
-        }
+        {...(short
+          ? { note: `${hours(PROTECTED_SLEEP_HOURS - settings.sleepHours)} under 8 h` }
+          : {})}
         onValue={(sleepHours) => {
           onChange({ sleepHours });
         }}
@@ -80,17 +78,17 @@ export function WhatIfSliders({ settings, onChange, onProtect }: Props) {
         label="Deep work limit per day"
         value={settings.dailyCapHours}
         range={DAILY_CAP_RANGE}
-        note="Focused hours before returns drop off"
         onValue={(dailyCapHours) => {
           onChange({ dailyCapHours });
         }}
       />
       <fieldset>
         <legend className="font-medium">When you focus best</legend>
-        <div className="mt-1 grid grid-cols-3 gap-1 rounded-xl bg-linen p-1">
+        <div className="mt-2 grid grid-cols-3 gap-1 rounded-xl bg-linen p-1">
           {CHRONOTYPES.map((c) => (
             <label
               key={c}
+              title={CHRONOTYPE_HINT[c]}
               className={`cursor-pointer rounded-lg px-2 py-1.5 text-center text-sm ${settings.chronotype === c ? "bg-sheet font-semibold shadow-[0_1px_0_var(--color-rule)]" : "text-muted"}`}
             >
               <input
@@ -106,20 +104,15 @@ export function WhatIfSliders({ settings, onChange, onProtect }: Props) {
             </label>
           ))}
         </div>
-        <p className="mt-1 text-xs text-muted">{CHRONOTYPE_HINT[settings.chronotype]}</p>
       </fieldset>
       <button
         type="button"
         onClick={onProtect}
-        className="mt-1 rounded-xl bg-lamp px-4 py-3 font-display text-lg font-semibold text-ink shadow-[inset_0_-3px_0_var(--color-lamp-deep)] hover:brightness-105 active:translate-y-px"
+        className="rounded-2xl bg-lamp px-4 py-3 font-display text-lg font-semibold text-ink shadow-[inset_0_-3px_0_var(--color-lamp-deep)] hover:brightness-105 active:translate-y-px"
       >
         Protect sleep &amp; rebalance
       </button>
-      <p className="-mt-2 text-xs text-muted">
-        {short
-          ? "Raises sleep to 8 h, then rebuilds the week before 22:00."
-          : "Rebuilds the week before 22:00 around your sleep."}
-      </p>
+      <p className="-mt-4 text-center text-xs text-muted">8 h of sleep, nothing after 22:00</p>
     </div>
   );
 }

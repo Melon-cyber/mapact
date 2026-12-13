@@ -47,5 +47,14 @@
   },
   {
     "shot": "04-ielts-after"
+  },
+  {
+    "click": "Tasks & Brain dump"
+  },
+  {
+    "wait": 300
+  },
+  {
+    "shot": "05-tasks"
   }
 ]

@@ -13,18 +13,18 @@ export const LEVEL_LABEL: Readonly<Record<BurnoutLevel, string>> = {
 };
 
 export const LEVEL_HINT: Readonly<Record<BurnoutLevel, string>> = {
-  SAFE: "This week fits inside your sleep and focus limits.",
-  STRAINED: "Doable, but some days run past what you can focus on.",
-  CRITICAL: "This plan borrows from sleep it will not get back.",
+  SAFE: "Fits your sleep and focus limits.",
+  STRAINED: "Some days run past your focus limit.",
+  CRITICAL: "Borrows sleep it will not get back.",
 };
 
 /** Подпись риска, когда полный объём не помещается: уровень относится только к размещённым блокам. */
 export const partialPlanHint = (shortHours: number): string =>
-  `Risk of the blocks that fit. ${hours(shortHours)} of your tasks still need cuts.`;
+  `Risk of the blocks that fit. ${hours(shortHours)} still need cuts.`;
 
 /** SAFE при задачах без блоков: риск низкий потому, что часть работы ещё не стоит в неделе. */
 export const unplacedHint = (unplaced: number): string =>
-  `Risk of the blocks that are placed. ${hours(unplaced)} of your tasks have no study time yet.`;
+  `Risk of the placed blocks. ${hours(unplaced)} has no study time yet.`;
 
 export const CHRONOTYPE_LABEL: Readonly<Record<Chronotype, string>> = {
   morning: "Morning",

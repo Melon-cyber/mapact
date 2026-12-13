@@ -27,8 +27,11 @@ import { useSimulation } from "./use-simulation";
 import { WeekRibbon } from "./week-ribbon";
 import { WhatIfSliders } from "./what-if-sliders";
 
+type Tab = "overview" | "tasks";
+
 export function Simulator() {
   const [state, dispatch] = usePersistedState();
+  const [tab, setTab] = useState<Tab>("overview");
   const [triageState, setTriageState] = useState<"idle" | "loading" | "error">("idle");
   const plan = useMemo(() => planOf(state), [state]);
   const { report, elapsedMs } = useSimulation(plan, state.settings);
@@ -102,15 +105,17 @@ export function Simulator() {
   // Самые тяжёлые причины первыми: по часам, затем в порядке движка.
   const reasons = [...report.reasons].sort((a, b) => (b.hours ?? 0) - (a.hours ?? 0)).slice(0, 4);
 
+  const tabs: readonly (readonly [Tab, string])[] = [
+    ["overview", "Overview"],
+    ["tasks", `Tasks & Brain dump · ${String(state.tasks.length)}`],
+  ];
+
   return (
-    <main className="mx-auto max-w-[1240px] px-4 pt-6 pb-12 sm:px-6 lg:pt-10">
-      <header className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+    <main className="mx-auto max-w-[1180px] px-4 pt-8 pb-16 sm:px-6 lg:pt-12">
+      <header className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
         <div>
           <h1 className="font-display text-4xl font-bold tracking-tight sm:text-5xl">MaPact</h1>
-          <p className="mt-1 max-w-[52ch] text-muted">
-            See what this week costs you before it starts. Move the sleep slider, then let the
-            planner rebuild the week around your sleep.
-          </p>
+          <p className="mt-1 text-muted">A study week that keeps your sleep.</p>
         </div>
         <PresetBar
           presets={PRESETS}
@@ -126,98 +131,138 @@ export function Simulator() {
         />
       </header>
 
-      <div className="mt-6 grid gap-4 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1fr)_minmax(0,1.1fr)]">
-        <Panel title="This week's burnout risk">
-          <BurnoutGauge
-            report={report}
-            elapsedMs={elapsedMs}
-            shortHours={
-              state.lastRebalance?.feasible === false ? state.lastRebalance.deficitHours : 0
-            }
-            unplacedHours={unplacedHours(state.tasks, state.blocks)}
-          />
-        </Panel>
-        <Panel title="What if">
-          <WhatIfSliders
-            settings={state.settings}
-            onChange={(settings) => {
-              dispatch({ type: "set-settings", settings });
+      <div
+        role="tablist"
+        aria-label="Views"
+        className="mt-8 inline-grid grid-cols-2 gap-1 rounded-full bg-sheet p-1 shadow-[0_0_0_1px_rgb(35_33_59/0.06)]"
+      >
+        {tabs.map(([id, label]) => (
+          <button
+            key={id}
+            id={`tab-${id}`}
+            type="button"
+            role="tab"
+            aria-selected={tab === id}
+            aria-controls={`panel-${id}`}
+            onClick={() => {
+              setTab(id);
             }}
-            onProtect={protect}
-          />
-        </Panel>
-        <Panel title="Before and after">
-          <BeforeAfterDiff
-            before={before}
-            after={{ report, settings: state.settings, blocks: state.blocks }}
-          />
-          {reasons.length > 0 && (
-            <div className="mt-4 border-t border-rule pt-3">
-              <h3 className="text-sm font-semibold">Why the risk is {report.burnoutScore}</h3>
-              <ul className="mt-1 space-y-1 text-sm text-muted">
-                {reasons.map((r) => (
-                  <li key={`${r.code}-${String(r.dayIndex)}-${String(r.taskId)}`}>
-                    {reasonText(r, dayName, taskTitle)}
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
-        </Panel>
+            className={`rounded-full px-3 py-1.5 text-sm font-semibold whitespace-nowrap sm:px-4 ${tab === id ? "bg-night text-sheet" : "text-muted hover:text-ink"}`}
+          >
+            {label}
+          </button>
+        ))}
       </div>
 
-      <Panel title="Your week, hour by hour" className="mt-4">
-        <WeekRibbon
-          plan={plan}
-          report={report}
-          sleepHours={state.settings.sleepHours}
-          colors={colors}
-          dayName={dayName}
-        />
-      </Panel>
+      {tab === "overview" ? (
+        <div id="panel-overview" role="tabpanel" aria-labelledby="tab-overview">
+          <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
+            <Panel title="Burnout risk this week">
+              <BurnoutGauge
+                report={report}
+                elapsedMs={elapsedMs}
+                shortHours={
+                  state.lastRebalance?.feasible === false ? state.lastRebalance.deficitHours : 0
+                }
+                unplacedHours={unplacedHours(state.tasks, state.blocks)}
+              />
+              <div className="mt-5 border-t border-rule/70 pt-4">
+                <BeforeAfterDiff
+                  before={before}
+                  after={{ report, settings: state.settings, blocks: state.blocks }}
+                />
+                {reasons.length > 0 && (
+                  <details className="group mt-3 text-center text-sm">
+                    <summary className="mx-auto w-fit cursor-pointer list-none rounded-full px-3 py-1 font-semibold text-night hover:bg-linen">
+                      Why?
+                    </summary>
+                    <ul className="mx-auto mt-2 max-w-[48ch] space-y-1 text-left text-muted">
+                      {reasons.map((r) => (
+                        <li key={`${r.code}-${String(r.dayIndex)}-${String(r.taskId)}`}>
+                          {reasonText(r, dayName, taskTitle)}
+                        </li>
+                      ))}
+                    </ul>
+                  </details>
+                )}
+              </div>
+            </Panel>
+            <Panel title="What if">
+              <WhatIfSliders
+                settings={state.settings}
+                onChange={(settings) => {
+                  dispatch({ type: "set-settings", settings });
+                }}
+                onProtect={protect}
+              />
+            </Panel>
+          </div>
 
-      <div className="mt-4 grid gap-4 lg:grid-cols-2">
-        <Panel title="Retention and readiness">
-          <RetentionBars
-            tasks={state.tasks}
-            report={report}
-            before={before?.report}
-            colors={colors}
-            dayName={dayName}
-          />
-        </Panel>
-        <Panel title="Triage">
-          <TriageCard
-            result={state.lastRebalance}
-            triage={state.triage}
-            triageState={triageState}
-            dayName={dayName}
-            onApplyCuts={cutAndRebalance}
-            onAskTriage={() => void askTriage()}
-          />
-        </Panel>
-      </div>
+          <Panel title="Your week, hour by hour" className="mt-6">
+            <WeekRibbon
+              plan={plan}
+              report={report}
+              sleepHours={state.settings.sleepHours}
+              colors={colors}
+              dayName={dayName}
+            />
+          </Panel>
 
-      <div className="mt-4 grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-        <Panel title="Tasks">
-          <TaskEditor
-            tasks={state.tasks}
-            horizonDays={state.horizonDays}
-            scheduled={scheduled}
-            dayName={dayName}
-            onUpdate={(id, patch) => {
-              dispatch({ type: "update-task", id, patch });
-            }}
-            onRemove={(id) => {
-              dispatch({ type: "remove-task", id });
-            }}
-            onAdd={(task) => {
-              dispatch({ type: "add-tasks", tasks: [task] });
-            }}
-          />
-        </Panel>
-        <div className="grid content-start gap-4">
-          <Panel title="Brain dump">
+          <div className="mt-6 grid items-start gap-6 lg:grid-cols-2">
+            <Panel title="Readiness">
+              <RetentionBars
+                tasks={state.tasks}
+                report={report}
+                before={before?.report}
+                colors={colors}
+                dayName={dayName}
+              />
+            </Panel>
+            <Panel title="Triage">
+              <TriageCard
+                result={state.lastRebalance}
+                triage={state.triage}
+                triageState={triageState}
+                dayName={dayName}
+                onApplyCuts={cutAndRebalance}
+                onAskTriage={() => void askTriage()}
+              />
+            </Panel>
+          </div>
+
+          <div className="mt-6">
+            <ExportBar
+              fileStem={`mapact-${state.startDateIso}`}
+              ics={() => exportIcs(plan, { calendarName: "MaPact study week" })}
+              markdown={() => pactMarkdown(plan, state.settings, report)}
+            />
+          </div>
+        </div>
+      ) : (
+        <div
+          id="panel-tasks"
+          role="tabpanel"
+          aria-labelledby="tab-tasks"
+          className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]"
+        >
+          <Panel title="Tasks">
+            <TaskEditor
+              tasks={state.tasks}
+              horizonDays={state.horizonDays}
+              scheduled={scheduled}
+              dayName={dayName}
+              onUpdate={(id, patch) => {
+                dispatch({ type: "update-task", id, patch });
+              }}
+              onRemove={(id) => {
+                dispatch({ type: "remove-task", id });
+              }}
+              onAdd={(task) => {
+                dispatch({ type: "add-tasks", tasks: [task] });
+              }}
+            />
+          </Panel>
+          <Panel title="Brain dump" className="self-start">
             <BrainDump
               horizonDays={state.horizonDays}
               startDateIso={state.startDateIso}
@@ -227,17 +272,10 @@ export function Simulator() {
               }}
             />
           </Panel>
-          <Panel title="Take it with you">
-            <ExportBar
-              fileStem={`mapact-${state.startDateIso}`}
-              ics={() => exportIcs(plan, { calendarName: "MaPact study week" })}
-              markdown={() => pactMarkdown(plan, state.settings, report)}
-            />
-          </Panel>
         </div>
-      </div>
+      )}
 
-      <footer className="mt-8 max-w-[80ch] text-sm text-muted">{DISCLAIMER}</footer>
+      <footer className="mt-10 max-w-[80ch] text-xs text-muted">{DISCLAIMER}</footer>
     </main>
   );
 }

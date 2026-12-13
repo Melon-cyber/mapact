@@ -47,7 +47,7 @@ export function BurnoutGauge({
     <div className="flex flex-col items-center text-center">
       <svg
         viewBox="0 0 200 112"
-        className="w-full max-w-[260px]"
+        className="w-full max-w-[320px]"
         role="img"
         aria-label={`Burnout risk ${String(score)} out of 100, ${LEVEL_LABEL[report.level]}`}
       >
@@ -86,28 +86,28 @@ export function BurnoutGauge({
           burnout risk of 100
         </text>
       </svg>
-      <p className="mt-2 font-display text-xl font-semibold" style={{ color }}>
+      <p className="mt-1 font-display text-2xl font-semibold" style={{ color }}>
         {LEVEL_LABEL[report.level]}
       </p>
-      <p className="mt-1 max-w-[30ch] text-sm text-muted">
+      <p className="mt-1 max-w-[34ch] text-sm text-muted">
         {shortHours > 0
           ? partialPlanHint(shortHours)
           : unplacedHours > 0 && report.level === "SAFE"
             ? unplacedHint(unplacedHours)
             : LEVEL_HINT[report.level]}
       </p>
-      <dl className="mt-4 grid w-full grid-cols-2 gap-2 text-left text-sm">
-        <div className="rounded-lg bg-linen px-3 py-2">
-          <dt className="text-muted">Peak sleep debt</dt>
-          <dd className="font-display text-lg font-semibold">{hours(peakDebt)}</dd>
+      <dl className="mt-6 grid w-full max-w-[320px] grid-cols-2 gap-6">
+        <div>
+          <dt className="text-xs text-muted">Sleep debt</dt>
+          <dd className="font-display text-2xl font-semibold">{hours(peakDebt)}</dd>
         </div>
-        <div className="rounded-lg bg-linen px-3 py-2">
-          <dt className="text-muted">Exam readiness</dt>
-          <dd className="font-display text-lg font-semibold">{report.averageRetentionPct}%</dd>
+        <div>
+          <dt className="text-xs text-muted">Exam readiness</dt>
+          <dd className="font-display text-2xl font-semibold">{report.averageRetentionPct}%</dd>
         </div>
       </dl>
       {/* Время замера разное на сервере и в браузере — это подпись, а не данные. */}
-      <p className="mt-3 text-xs text-muted" aria-live="polite" suppressHydrationWarning>
+      <p className="mt-4 text-[11px] text-muted/80" aria-live="polite" suppressHydrationWarning>
         Recalculated on your device in {elapsedMs < 0.1 ? "under 0.1" : elapsedMs.toFixed(1)} ms
       </p>
     </div>

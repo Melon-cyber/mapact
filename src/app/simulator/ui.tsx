@@ -36,11 +36,11 @@ export function Panel({
 }: Readonly<{ title: string; aside?: ReactNode; children: ReactNode; className?: string }>) {
   return (
     <section
-      className={`min-w-0 rounded-2xl border border-rule bg-sheet p-4 sm:p-5 ${className}`}
+      className={`min-w-0 rounded-3xl bg-sheet p-5 shadow-[0_1px_2px_rgb(35_33_59/0.06),0_0_0_1px_rgb(35_33_59/0.05)] sm:p-7 ${className}`}
       aria-label={title}
     >
-      <div className="mb-3 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-        <h2 className="font-display text-lg font-semibold tracking-tight">{title}</h2>
+      <div className="mb-4 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+        <h2 className="text-sm font-semibold tracking-wide text-muted">{title}</h2>
         {aside}
       </div>
       {children}

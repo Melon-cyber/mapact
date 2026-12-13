@@ -8,9 +8,9 @@ type Props = Readonly<{ ics: () => string; markdown: () => string; fileStem: str
 export function ExportBar({ ics, markdown, fileStem }: Props) {
   const [copied, setCopied] = useState<"idle" | "copied" | "failed">("idle");
   const button =
-    "rounded-xl border border-rule bg-sheet px-4 py-2.5 text-left font-semibold hover:border-night";
+    "rounded-full border border-rule bg-sheet px-3.5 py-1.5 text-sm font-semibold hover:border-night";
   return (
-    <div className="grid gap-2">
+    <div className="flex flex-wrap items-center gap-2">
       <button
         type="button"
         className={button}
@@ -19,9 +19,6 @@ export function ExportBar({ ics, markdown, fileStem }: Props) {
         }}
       >
         Download calendar (.ics)
-        <span className="block text-xs font-normal text-muted">
-          Opens in Google Calendar, Apple Calendar or Outlook
-        </span>
       </button>
       <button
         type="button"
@@ -42,13 +39,11 @@ export function ExportBar({ ics, markdown, fileStem }: Props) {
         }}
       >
         {copied === "copied" ? "Study Pact copied" : "Copy Study Pact"}
-        {copied === "failed" && (
-          <span className="block text-xs font-normal text-crit">
-            Copying is blocked here. Use the download instead.
-          </span>
-        )}
       </button>
-      <p className="text-xs text-muted">Your plan is saved in this browser only.</p>
+      {copied === "failed" && (
+        <span className="text-xs text-crit">Copying is blocked here. Use the download.</span>
+      )}
+      <span className="text-xs text-muted">Saved in this browser only.</span>
     </div>
   );
 }

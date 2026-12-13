@@ -9,7 +9,10 @@ type Props = Readonly<{
 
 export function PresetBar({ presets, active, onPick }: Props) {
   return (
-    <nav aria-label="Example weeks" className="flex flex-wrap gap-2">
+    <nav
+      aria-label="Example weeks"
+      className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:px-0 sm:pb-0"
+    >
       {presets.map((p) => (
         <button
           key={p.id}
@@ -19,13 +22,13 @@ export function PresetBar({ presets, active, onPick }: Props) {
           onClick={() => {
             onPick(p.id);
           }}
-          className={`rounded-full border px-3.5 py-1.5 text-sm font-semibold ${active === p.id ? "border-night bg-night text-sheet" : "border-rule bg-sheet hover:border-night"}`}
+          className={`shrink-0 rounded-full border px-3.5 py-1.5 text-sm font-semibold whitespace-nowrap ${active === p.id ? "border-night bg-night text-sheet" : "border-transparent bg-sheet text-muted hover:text-ink"}`}
         >
           {p.title}
         </button>
       ))}
       {active === null && (
-        <span className="rounded-full border border-dashed border-night px-3.5 py-1.5 text-sm font-semibold">
+        <span className="shrink-0 rounded-full border border-dashed whitespace-nowrap border-night px-3.5 py-1.5 text-sm font-semibold">
           My plan
         </span>
       )}
