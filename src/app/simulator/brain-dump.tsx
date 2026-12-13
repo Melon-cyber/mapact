@@ -35,7 +35,7 @@ export function BrainDump({ horizonDays, startDateIso, room, onTasks }: Props) {
         kind: "done",
         text:
           left.length === 0
-            ? `Added ${String(added.length)} tasks with ${source}. Check the hours, then rebalance.`
+            ? `Added ${added.length === 1 ? "1 task" : `${String(added.length)} tasks`} with ${source}. Check the hours, then rebalance.`
             : `Added ${String(added.length)} of ${String(res.tasks.length)} tasks with ${source}. A plan holds ${String(MAX_TASKS)} tasks, so these were left out: ${left.join(", ")}.`,
       });
     } catch {
