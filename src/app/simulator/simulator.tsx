@@ -134,7 +134,26 @@ export function Simulator() {
       <div
         role="tablist"
         aria-label="Views"
-        className="mt-8 inline-grid grid-cols-2 gap-1 rounded-full bg-sheet p-1 shadow-[0_0_0_1px_rgb(35_33_59/0.06)]"
+        className="mt-8 inline-flex max-w-full gap-1 rounded-full bg-sheet p-1 shadow-[0_0_0_1px_rgb(35_33_59/0.06)]"
+        onKeyDown={(e) => {
+          // Стрелки, Home и End переключают вкладку и переносят фокус (MPQA-010).
+          const index = tabs.findIndex(([id]) => id === tab);
+          const next =
+            e.key === "ArrowRight"
+              ? (index + 1) % tabs.length
+              : e.key === "ArrowLeft"
+                ? (index - 1 + tabs.length) % tabs.length
+                : e.key === "Home"
+                  ? 0
+                  : e.key === "End"
+                    ? tabs.length - 1
+                    : -1;
+          const target = tabs[next]?.[0];
+          if (target === undefined) return;
+          e.preventDefault();
+          setTab(target);
+          document.getElementById(`tab-${target}`)?.focus();
+        }}
       >
         {tabs.map(([id, label]) => (
           <button
@@ -144,136 +163,140 @@ export function Simulator() {
             role="tab"
             aria-selected={tab === id}
             aria-controls={`panel-${id}`}
+            tabIndex={tab === id ? 0 : -1}
             onClick={() => {
               setTab(id);
             }}
-            className={`rounded-full px-3 py-1.5 text-sm font-semibold whitespace-nowrap sm:px-4 ${tab === id ? "bg-night text-sheet" : "text-muted hover:text-ink"}`}
+            className={`shrink-0 rounded-full px-4 py-1.5 text-sm font-semibold whitespace-nowrap ${tab === id ? "bg-night text-sheet" : "text-muted hover:text-ink"}`}
           >
             {label}
           </button>
         ))}
       </div>
 
-      {tab === "overview" ? (
-        <div id="panel-overview" role="tabpanel" aria-labelledby="tab-overview">
-          <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
-            <Panel title="Burnout risk this week">
-              <BurnoutGauge
-                report={report}
-                elapsedMs={elapsedMs}
-                shortHours={
-                  state.lastRebalance?.feasible === false ? state.lastRebalance.deficitHours : 0
-                }
-                unplacedHours={unplacedHours(state.tasks, state.blocks)}
-              />
-              <div className="mt-5 border-t border-rule/70 pt-4">
-                <BeforeAfterDiff
-                  before={before}
-                  after={{ report, settings: state.settings, blocks: state.blocks }}
-                />
-                {reasons.length > 0 && (
-                  <details className="group mt-3 text-center text-sm">
-                    <summary className="mx-auto w-fit cursor-pointer list-none rounded-full px-3 py-1 font-semibold text-night hover:bg-linen">
-                      Why?
-                    </summary>
-                    <ul className="mx-auto mt-2 max-w-[48ch] space-y-1 text-left text-muted">
-                      {reasons.map((r) => (
-                        <li key={`${r.code}-${String(r.dayIndex)}-${String(r.taskId)}`}>
-                          {reasonText(r, dayName, taskTitle)}
-                        </li>
-                      ))}
-                    </ul>
-                  </details>
-                )}
-              </div>
-            </Panel>
-            <Panel title="What if">
-              <WhatIfSliders
-                settings={state.settings}
-                onChange={(settings) => {
-                  dispatch({ type: "set-settings", settings });
-                }}
-                onProtect={protect}
-              />
-            </Panel>
-          </div>
-
-          <Panel title="Your week, hour by hour" className="mt-6">
-            <WeekRibbon
-              plan={plan}
+      <div
+        id="panel-overview"
+        role="tabpanel"
+        aria-labelledby="tab-overview"
+        hidden={tab !== "overview"}
+      >
+        <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
+          <Panel title="Burnout risk this week">
+            <BurnoutGauge
               report={report}
-              sleepHours={state.settings.sleepHours}
+              elapsedMs={elapsedMs}
+              shortHours={
+                state.lastRebalance?.feasible === false ? state.lastRebalance.deficitHours : 0
+              }
+              unplacedHours={unplacedHours(state.tasks, state.blocks)}
+            />
+            <div className="mt-5 border-t border-rule/70 pt-4">
+              <BeforeAfterDiff
+                before={before}
+                after={{ report, settings: state.settings, blocks: state.blocks }}
+              />
+              {reasons.length > 0 && (
+                <details className="group mt-3 text-center text-sm">
+                  <summary className="mx-auto w-fit cursor-pointer list-none rounded-full px-3 py-1 font-semibold text-night hover:bg-linen">
+                    Why?
+                  </summary>
+                  <ul className="mx-auto mt-2 max-w-[48ch] space-y-1 text-left text-muted">
+                    {reasons.map((r) => (
+                      <li key={`${r.code}-${String(r.dayIndex)}-${String(r.taskId)}`}>
+                        {reasonText(r, dayName, taskTitle)}
+                      </li>
+                    ))}
+                  </ul>
+                </details>
+              )}
+            </div>
+          </Panel>
+          <Panel title="What if">
+            <WhatIfSliders
+              settings={state.settings}
+              onChange={(settings) => {
+                dispatch({ type: "set-settings", settings });
+              }}
+              onProtect={protect}
+            />
+          </Panel>
+        </div>
+
+        <Panel title="Your week, hour by hour" className="mt-6">
+          <WeekRibbon
+            plan={plan}
+            report={report}
+            sleepHours={state.settings.sleepHours}
+            colors={colors}
+            dayName={dayName}
+          />
+        </Panel>
+
+        <div className="mt-6 grid items-start gap-6 lg:grid-cols-2">
+          <Panel title="Readiness">
+            <RetentionBars
+              tasks={state.tasks}
+              report={report}
+              before={before?.report}
               colors={colors}
               dayName={dayName}
             />
           </Panel>
-
-          <div className="mt-6 grid items-start gap-6 lg:grid-cols-2">
-            <Panel title="Readiness">
-              <RetentionBars
-                tasks={state.tasks}
-                report={report}
-                before={before?.report}
-                colors={colors}
-                dayName={dayName}
-              />
-            </Panel>
-            <Panel title="Triage">
-              <TriageCard
-                result={state.lastRebalance}
-                triage={state.triage}
-                triageState={triageState}
-                dayName={dayName}
-                onApplyCuts={cutAndRebalance}
-                onAskTriage={() => void askTriage()}
-              />
-            </Panel>
-          </div>
-
-          <div className="mt-6">
-            <ExportBar
-              fileStem={`mapact-${state.startDateIso}`}
-              ics={() => exportIcs(plan, { calendarName: "MaPact study week" })}
-              markdown={() => pactMarkdown(plan, state.settings, report)}
-            />
-          </div>
-        </div>
-      ) : (
-        <div
-          id="panel-tasks"
-          role="tabpanel"
-          aria-labelledby="tab-tasks"
-          className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]"
-        >
-          <Panel title="Tasks">
-            <TaskEditor
-              tasks={state.tasks}
-              horizonDays={state.horizonDays}
-              scheduled={scheduled}
+          <Panel title="Triage">
+            <TriageCard
+              result={state.lastRebalance}
+              triage={state.triage}
+              triageState={triageState}
               dayName={dayName}
-              onUpdate={(id, patch) => {
-                dispatch({ type: "update-task", id, patch });
-              }}
-              onRemove={(id) => {
-                dispatch({ type: "remove-task", id });
-              }}
-              onAdd={(task) => {
-                dispatch({ type: "add-tasks", tasks: [task] });
-              }}
-            />
-          </Panel>
-          <Panel title="Brain dump" className="self-start">
-            <BrainDump
-              horizonDays={state.horizonDays}
-              startDateIso={state.startDateIso}
-              room={MAX_TASKS - state.tasks.length}
-              onTasks={(tasks) => {
-                dispatch({ type: "add-tasks", tasks });
-              }}
+              onApplyCuts={cutAndRebalance}
+              onAskTriage={() => void askTriage()}
             />
           </Panel>
         </div>
-      )}
+
+        <div className="mt-6">
+          <ExportBar
+            fileStem={`mapact-${state.startDateIso}`}
+            ics={() => exportIcs(plan, { calendarName: "MaPact study week" })}
+            markdown={() => pactMarkdown(plan, state.settings, report)}
+          />
+        </div>
+      </div>
+      <div
+        id="panel-tasks"
+        role="tabpanel"
+        aria-labelledby="tab-tasks"
+        hidden={tab !== "tasks"}
+        className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]"
+      >
+        <Panel title="Tasks">
+          <TaskEditor
+            tasks={state.tasks}
+            horizonDays={state.horizonDays}
+            scheduled={scheduled}
+            dayName={dayName}
+            onUpdate={(id, patch) => {
+              dispatch({ type: "update-task", id, patch });
+            }}
+            onRemove={(id) => {
+              dispatch({ type: "remove-task", id });
+            }}
+            onAdd={(task) => {
+              dispatch({ type: "add-tasks", tasks: [task] });
+            }}
+          />
+        </Panel>
+        <Panel title="Brain dump" className="self-start">
+          <BrainDump
+            horizonDays={state.horizonDays}
+            startDateIso={state.startDateIso}
+            room={MAX_TASKS - state.tasks.length}
+            onTasks={(tasks) => {
+              dispatch({ type: "add-tasks", tasks });
+            }}
+          />
+        </Panel>
+      </div>
 
       <footer className="mt-10 max-w-[80ch] text-xs text-muted">{DISCLAIMER}</footer>
     </main>
